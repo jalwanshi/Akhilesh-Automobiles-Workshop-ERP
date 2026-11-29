@@ -131,18 +131,18 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-5">
-      {/* Cinematic Automotive Welcome Banner */}
-      <div className="relative rounded-2xl overflow-hidden border border-border-subtle bg-[#13151a] text-white shadow-card">
+      {/* Cinematic Automotive Welcome Banner (3:1 aspect ratio matching 2172x724 artwork) */}
+      <div className="relative rounded-2xl overflow-hidden border border-border-subtle bg-[#13151a] text-white shadow-card min-h-[190px] sm:min-h-[240px] lg:aspect-[3/1] lg:max-h-[380px] flex flex-col justify-center">
         <img
           src={workshopBannerImg}
           alt="Akhilesh Automobiles Workshop"
-          className="absolute right-0 top-0 h-full w-full lg:w-[60%] object-cover object-center opacity-65"
+          className="absolute inset-0 h-full w-full object-cover object-center opacity-85"
         />
         <div
           className="absolute inset-0 pointer-events-none"
           style={{
             background:
-              'linear-gradient(90deg, rgba(16,18,23,0.98) 0%, rgba(16,18,23,0.92) 45%, rgba(16,18,23,0.35) 100%)',
+              'linear-gradient(90deg, rgba(16,18,23,0.86) 0%, rgba(16,18,23,0.52) 45%, rgba(16,18,23,0.10) 100%)',
           }}
         />
 
