@@ -1,0 +1,113 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Allow authenticated Firebase users created in this project's Auth console.
+    function isAuthenticatedOwner() {
+      return request.auth != null;
+    }
+
+    // Default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    match /settings/{docId} {
+      allow read, write: if isAuthenticatedOwner();
+    }
+
+    match /counters/{counterId} {
+      allow read, write: if isAuthenticatedOwner();
+    }
+
+    match /customers/{id} {
+      allow read, write: if isAuthenticatedOwner();
+    }
+
+    match /bikes/{id} {
+      allow read, write: if isAuthenticatedOwner();
+    }
+
+    match /services/{id} {
+      allow read, write: if isAuthenticatedOwner();
+    }
+
+    match /washingPackages/{id} {
+      allow read, write: if isAuthenticatedOwner();
+    }
+
+    match /jobCards/{id} {
+      allow read, write: if isAuthenticatedOwner();
+    }
+
+    match /products/{id} {
+      allow read, write: if isAuthenticatedOwner();
+    }
+
+    match /categories/{id} {
+      allow read, write: if isAuthenticatedOwner();
+    }
+
+    match /stockMovements/{id} {
+      allow read, create: if isAuthenticatedOwner();
+      allow update, delete: if false;
+    }
+
+    match /invoices/{id} {
+      allow read, create: if isAuthenticatedOwner();
+      allow update: if isAuthenticatedOwner()
+        && (!resource.data.isFinalized || request.resource.data.isFinalized == true);
+      allow delete: if false;
+    }
+
+    match /creditNotes/{id} {
+      allow read, create: if isAuthenticatedOwner();
+      allow update, delete: if false;
+    }
+
+    match /payments/{id} {
+      allow read, create, update: if isAuthenticatedOwner();
+      allow delete: if false;
+    }
+
+    match /refunds/{id} {
+      allow read, create: if isAuthenticatedOwner();
+      allow update, delete: if false;
+    }
+
+    match /suppliers/{id} {
+      allow read, write: if isAuthenticatedOwner();
+    }
+
+    match /purchases/{id} {
+      allow read, create, update: if isAuthenticatedOwner();
+      allow delete: if false;
+    }
+
+    match /supplierPayments/{id} {
+      allow read, create: if isAuthenticatedOwner();
+      allow update, delete: if false;
+    }
+
+    match /expenses/{id} {
+      allow read, create, update: if isAuthenticatedOwner();
+      allow delete: if false;
+    }
+
+    match /cashbookEntries/{id} {
+      allow read, create, update: if isAuthenticatedOwner();
+      allow delete: if false;
+    }
+
+    match /dailyClosings/{id} {
+      allow read, create, update: if isAuthenticatedOwner();
+      allow delete: if false;
+    }
+
+    match /partsReturns/{id} {
+      allow read, create: if isAuthenticatedOwner();
+      allow update, delete: if false;
+    }
+  }
+}
+

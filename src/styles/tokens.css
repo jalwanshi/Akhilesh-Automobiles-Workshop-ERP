@@ -1,0 +1,72 @@
+/* ==========================================================================
+   Akhilesh Automobiles ERP — Precision Automotive Design Tokens
+   Brand: Racing Yellow #F5C400 | Deep Charcoal #17191C | Matte Black #101113
+   ========================================================================== */
+
+:root {
+  /* Brand Palette */
+  --brand-yellow: #f5c400;
+  --brand-yellow-hover: #e0b300;
+  --brand-yellow-soft: rgba(245, 196, 0, 0.14);
+  --brand-black: #101113;
+  --brand-charcoal: #17191c;
+  --brand-white: #ffffff;
+
+  /* Surfaces (Swiss Light) */
+  --surface-canvas: #f4f5f7;
+  --surface-card: #ffffff;
+  --surface-elevated: #ffffff;
+  --surface-muted: #eceef2;
+  --surface-sidebar: #101113;
+
+  /* Typography / Ink */
+  --ink-primary: #101113;
+  --ink-secondary: #3f434a;
+  --ink-muted: #6b7280;
+  --ink-inverse: #ffffff;
+
+  /* Hairline Borders */
+  --border-subtle: #e2e5ea;
+  --border-strong: #c5cad3;
+
+  /* Semantic Status */
+  --status-success: #15803d;
+  --status-success-bg: #ecfdf3;
+  --status-warning: #b45309;
+  --status-warning-bg: #fef7e6;
+  --status-danger: #b91c1c;
+  --status-danger-bg: #fef2f2;
+  --status-info: #1d4ed8;
+  --status-info-bg: #eff6ff;
+}
+
+.dark {
+  --brand-yellow-soft: rgba(245, 196, 0, 0.15);
+
+  /* Surfaces (Deep Automotive Obsidian) */
+  --surface-canvas: #0b0c0e;
+  --surface-card: #13151a;
+  --surface-elevated: #1a1d24;
+  --surface-muted: #1e222a;
+  --surface-sidebar: #0d0e11;
+
+  /* Typography / Ink */
+  --ink-primary: #f5f7fa;
+  --ink-secondary: #cbd2dc;
+  --ink-muted: #8b94a3;
+  --ink-inverse: #101113;
+
+  /* Hairline Borders */
+  --border-subtle: #22262f;
+  --border-strong: #373d4a;
+
+  /* Semantic Status */
+  --status-success: #4ade80;
+  --status-success-bg: rgba(34, 197, 94, 0.14);
+  --status-warning: #fbbf24;
+  --status-warning-bg: rgba(245, 158, 11, 0.14);
+  --status-danger: #f87171;
+  --status-danger-bg: rgba(239, 68, 68, 0.14);
+  --status-info: #60a5fa;
+  --status-info-bg: rgba(59, 130, 246, 0.14);
+}

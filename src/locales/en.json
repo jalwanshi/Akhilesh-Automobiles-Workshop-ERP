@@ -1,0 +1,136 @@
+{
+  "app": {
+    "name": "Akhilesh Automobiles",
+    "tagline": "Complete Workshop Management ERP"
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "jobCards": "Job Cards",
+    "customers": "Customers & Bikes",
+    "inventory": "Inventory",
+    "suppliers": "Suppliers & Purchases",
+    "billing": "Billing & Payments",
+    "expenses": "Expenses & Cashbook",
+    "reports": "Reports",
+    "notifications": "Reminders & Notifications",
+    "backups": "Backup & Restore",
+    "settings": "Settings"
+  },
+  "header": {
+    "searchPlaceholder": "Search customer, bike reg, job card, invoice...",
+    "notifications": "Notifications",
+    "noNotifications": "No new alerts right now.",
+    "lockScreen": "Lock Screen",
+    "signOut": "Sign Out",
+    "owner": "Owner"
+  },
+  "dashboard": {
+    "title": "Workshop Dashboard",
+    "subtitle": "Live operational & financial overview",
+    "filters": {
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "thisWeek": "This Week",
+      "thisMonth": "This Month",
+      "lastMonth": "Last Month",
+      "thisYear": "This Year",
+      "custom": "Custom Range"
+    },
+    "kpi": {
+      "revenue": "Total Revenue",
+      "expenses": "Expenses",
+      "netProfit": "Net Profit",
+      "bikesReceived": "Bikes Received",
+      "pendingJobs": "Pending Jobs",
+      "inProgressJobs": "In Progress Jobs",
+      "readyForDelivery": "Ready for Delivery",
+      "deliveredBikes": "Delivered Bikes",
+      "totalCustomers": "Total Customers",
+      "inventoryValue": "Inventory Value",
+      "lowStock": "Low Stock Products",
+      "outstandingDues": "Outstanding Dues"
+    },
+    "targets": {
+      "title": "Daily Targets",
+      "revenueTarget": "Revenue Target",
+      "jobCardTarget": "Job Card Target",
+      "achievement": "Achievement"
+    },
+    "sections": {
+      "revenueChart": "Revenue & Expenses Trend",
+      "recentJobCards": "Recent Job Cards",
+      "recentPayments": "Recent Payments",
+      "recentExpenses": "Recent Expenses",
+      "recentPurchases": "Recent Purchases",
+      "lowStockAlerts": "Low Stock Alerts",
+      "serviceReminders": "Upcoming Service Reminders",
+      "supplierDues": "Supplier Payment Due"
+    }
+  },
+  "forms": {
+    "name": "Name",
+    "mobile": "Mobile Number",
+    "address": "Address",
+    "notes": "Notes",
+    "amount": "Amount (₹)",
+    "date": "Date",
+    "category": "Category",
+    "requiredField": "This field is required"
+  },
+  "validation": {
+    "invalidMobile": "Enter a valid 10-digit mobile number",
+    "invalidEmail": "Enter a valid email address",
+    "invalidGstin": "Enter a valid 15-character GSTIN",
+    "positiveAmount": "Amount must be greater than zero"
+  },
+  "tables": {
+    "actions": "Actions",
+    "status": "Status",
+    "total": "Total",
+    "previous": "Previous",
+    "next": "Next",
+    "showing": "Showing"
+  },
+  "dialogs": {
+    "confirmTitle": "Confirm Action",
+    "confirmDelete": "Are you sure you want to move this record to Recycle Bin?",
+    "yesConfirm": "Confirm",
+    "cancel": "Cancel"
+  },
+  "settings": {
+    "title": "Workshop Settings",
+    "subtitle": "Business profile, invoice branding, GST, services, security, and language",
+    "tabs": {
+      "business": "Business & Regional",
+      "gst": "GST & Invoice",
+      "services": "Services & Washing",
+      "security": "Security & PIN"
+    },
+    "businessProfile": "Business Profile & Branding",
+    "openingTime": "Opening Time",
+    "closingTime": "Closing Time",
+    "financialYear": "Financial Year",
+    "regionalFormats": "Regional Formats (INR • DD/MM/YYYY • 12-hour AM/PM)",
+    "theme": "Theme",
+    "language": "Language"
+  },
+  "reports": {
+    "title": "Reports & Analytics",
+    "exportPdf": "PDF",
+    "exportExcel": "Excel",
+    "exportCsv": "CSV",
+    "print": "Print"
+  },
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "search": "Search",
+    "loading": "Loading...",
+    "noRecords": "No records found yet",
+    "add": "Add",
+    "close": "Close",
+    "refresh": "Refresh"
+  }
+}

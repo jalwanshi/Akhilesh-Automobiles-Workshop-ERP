@@ -1,0 +1,1388 @@
+# AKHILESH AUTOMOBILES
+## COMPLETE WORKSHOP MANAGEMENT ERP
+### MASTER DEVELOPMENT & VIBE CODING PROMPT DOCUMENT
+
+**Project:** Akhilesh Automobiles Workshop Management ERP  
+**Owner:** Akhilesh Nishad  
+**Development Platform:** Google Antigravity  
+**Development Approach:** AI-Assisted Vibe Coding  
+**Frontend:** React + Vite + TypeScript  
+**Backend:** Firebase Authentication + Cloud Firestore  
+**Hosting:** Netlify  
+**Budget:** Strictly ₹0 initially; free-tier-first architecture  
+**Project Type:** Production-oriented browser-based ERP
+
+---
+
+# MASTER PROJECT INSTRUCTIONS
+
+You are a Principal Software Architect, Senior Full-Stack Developer, UI/UX Designer, Firebase Engineer, Database Architect, Financial Systems Engineer, QA Engineer and DevOps Specialist.
+
+You are responsible for developing the complete Akhilesh Automobiles Workshop Management ERP.
+
+This is a real business application, not a demo, static dashboard, UI prototype or school project.
+
+The final system must be functional, responsive, secure, maintainable and suitable for actual motorcycle workshop operations.
+
+## NON-NEGOTIABLE DEVELOPMENT RULES
+
+1. Inspect the existing project before modifying anything.
+2. Never overwrite working functionality unnecessarily.
+3. Build phase by phase.
+4. Maintain one consistent architecture across all phases.
+5. Use TypeScript and proper reusable components.
+6. No fake buttons or decorative-only functionality.
+7. No hardcoded demo data in production workflows.
+8. No exposed API keys, passwords, access tokens or secrets.
+9. Implement real Firebase integration.
+10. Never bypass Firestore security rules.
+11. Never claim an unfinished feature is complete.
+12. Handle loading, error, empty and success states.
+13. Ensure mobile and desktop responsiveness.
+14. Do not introduce paid services without explaining the cost and asking for approval.
+15. Use free and open-source tools wherever possible.
+16. Do not use Supabase.
+17. Do not build unnecessary staff management, employee login, multi-role permission or activity-log modules.
+18. There is only one owner/admin account.
+19. Keep financial records consistent and traceable.
+20. Do not mark the project production-ready until the complete testing checklist has been verified.
+
+After every phase:
+- Run TypeScript checks.
+- Run the available production build.
+- Fix errors introduced by that phase.
+- Summarize files created and modified.
+- Report incomplete requirements.
+- Do not start the next phase automatically.
+
+---
+
+# PHASE 0 – PROJECT ARCHITECTURE AND PLANNING
+
+## Copy this prompt into Google Antigravity
+
+Act as a Principal Software Architect.
+
+Before writing application code, prepare the complete technical blueprint for Akhilesh Automobiles ERP.
+
+Create the following documentation:
+
+1. PROJECT_ARCHITECTURE.md
+2. DATABASE_SCHEMA.md
+3. FIREBASE_SECURITY.md
+4. FINANCIAL_LOGIC.md
+5. OFFLINE_SYNC_ARCHITECTURE.md
+6. BACKUP_ARCHITECTURE.md
+7. UI_DESIGN_SYSTEM.md
+8. DEVELOPMENT_ROADMAP.md
+9. TESTING_STRATEGY.md
+10. DEPLOYMENT_GUIDE.md
+11. DEVELOPMENT_PROGRESS.md
+
+Define:
+- Application architecture.
+- Frontend module boundaries.
+- Routing structure.
+- Component structure.
+- Firebase collection structure.
+- Document relationships.
+- Firestore query strategy.
+- Security rules.
+- Sequential numbering strategy.
+- Financial transaction architecture.
+- Inventory costing.
+- Offline synchronization.
+- Conflict resolution.
+- Google Drive integration.
+- Backup and restore.
+- Netlify deployment.
+
+Use React, Vite, TypeScript, Tailwind CSS and Firebase.
+
+Before choosing libraries, verify compatibility and licensing.
+
+Check current Firebase free-tier restrictions and Google Drive API requirements. Never promise guaranteed scheduled background backups on a free infrastructure.
+
+Do not write the entire application yet.
+
+Deliver the architecture and development plan first.
+
+---
+
+# PHASE 1 – PROJECT INITIALIZATION AND DESIGN SYSTEM
+
+Create a production-quality React + Vite + TypeScript project.
+
+Configure:
+- React.
+- Vite.
+- TypeScript.
+- Tailwind CSS.
+- React Router.
+- Lucide React.
+- Recharts.
+- React Hook Form.
+- Zod.
+- Firebase SDK.
+- IndexedDB/Dexie.
+- PDF and Excel libraries, selected after compatibility review.
+
+Create a modular folder structure:
+
+src/
+  app/
+  assets/
+  components/
+    common/
+    layout/
+    forms/
+    tables/
+    dashboard/
+  features/
+    auth/
+    dashboard/
+    customers/
+    bikes/
+    jobCards/
+    services/
+    billing/
+    payments/
+    inventory/
+    suppliers/
+    purchases/
+    expenses/
+    cashbook/
+    reports/
+    notifications/
+    backups/
+    settings/
+    offline/
+    returns/
+    refunds/
+  hooks/
+  lib/
+  services/
+  repositories/
+  schemas/
+  types/
+  utils/
+  locales/
+  routes/
+  styles/
+
+Create:
+- Global design tokens.
+- Typography system.
+- Spacing system.
+- Button variants.
+- Input components.
+- Form controls.
+- Modal and drawer components.
+- Confirmation dialogs.
+- Toast notifications.
+- Loading skeletons.
+- Empty states.
+- Error boundaries.
+- Responsive table components.
+- Page header components.
+- Reusable cards.
+
+Brand colours:
+- Yellow #F5C400.
+- Black #171717.
+- White #FFFFFF.
+- Neutral grey shades.
+
+Build a premium motorcycle workshop design system.
+
+Do not use a generic admin template.
+
+Create responsive desktop and mobile foundations.
+
+Set up project scripts:
+- dev
+- build
+- preview
+- typecheck
+- lint
+
+At the end, provide the complete project structure and build result.
+
+---
+
+# PHASE 2 – BRANDING, AUTHENTICATION AND SECURITY
+
+Create the official Akhilesh Automobiles branding.
+
+Business information:
+
+Business Name: Akhilesh Automobiles  
+Owner: Akhilesh Nishad  
+Address: Bhiti, Bhiti Bazar, Ambedkar Nagar, Uttar Pradesh – 224132  
+Landmark: Near Ganga Children School  
+Phone: 7905344974  
+Email: akhilesnishad0080@gmail.com
+
+Design a professional motorcycle workshop logo using vector/CSS or a locally created SVG asset.
+
+Design a premium login page with:
+- Logo.
+- Yellow-black branding.
+- Workshop-themed illustration or graphic.
+- Email field.
+- Password field.
+- Remember-session option where secure.
+- Password visibility toggle.
+- Forgot password.
+- Login loading state.
+- Authentication errors.
+
+Firebase Authentication:
+- Email and password.
+- Password reset via email.
+- Single owner account.
+- No public registration.
+- Owner account provisioned securely through Firebase setup instructions.
+
+PIN lock:
+- Optional six-digit PIN.
+- 15-minute inactivity timeout.
+- Five incorrect attempts trigger a five-minute lock.
+- PIN must never be stored as plaintext.
+- Do not invent a weak client-only PIN security system. Document and implement secure verification.
+
+Password/PIN change:
+- Current password.
+- Email verification or Firebase reauthentication as appropriate.
+
+Protect all application routes.
+
+Implement secure logout and session handling.
+
+Create Firestore security rules so only the authenticated owner can access business data.
+
+Never put Firebase service account credentials in frontend code.
+
+---
+
+# PHASE 3 – APPLICATION LAYOUT AND DASHBOARD
+
+Build the main ERP shell.
+
+Desktop:
+- Collapsible sidebar.
+- Header.
+- Business logo.
+- Global search.
+- Theme switch.
+- Language switch.
+- Notifications.
+- Owner menu.
+
+Mobile:
+- Responsive header.
+- Bottom navigation.
+- Drawer navigation.
+- Touch-friendly controls.
+
+Sidebar modules:
+1. Dashboard
+2. Job Cards
+3. Customers & Bikes
+4. Inventory
+5. Suppliers & Purchases
+6. Billing & Payments
+7. Expenses & Cashbook
+8. Reports
+9. Reminders & Notifications
+10. Backup & Restore
+11. Settings
+
+Dashboard KPI cards:
+- Today's Total Revenue.
+- Today's Expenses.
+- Today's Net Profit.
+- Bikes Received Today.
+- Pending Jobs.
+- In Progress Jobs.
+- Ready for Delivery.
+- Delivered Bikes.
+- Total Customers.
+- Inventory Value.
+- Low Stock Products.
+- Outstanding Dues.
+
+Include:
+- Revenue charts.
+- Recent Job Cards.
+- Recent Payments.
+- Recent Expenses.
+- Recent Purchases.
+- Low Stock Alerts.
+- Upcoming Service Reminders.
+- Supplier Payment Due.
+
+Filters:
+- Today.
+- Yesterday.
+- This Week.
+- This Month.
+- Last Month.
+- This Year.
+- Custom Range.
+
+Daily targets:
+- Revenue Target.
+- Job Card Target.
+- Achievement Percentage.
+
+Use live Firebase data once integrated.
+
+Do not use static sample values as real financial figures.
+
+Display empty-state cards when the business has no records.
+
+Daily summary should appear only on the owner's first dashboard visit each day.
+
+Keep the dashboard fixed in layout; no owner customization of widget positions.
+
+---
+
+# PHASE 4 – CUSTOMER AND BIKE MANAGEMENT
+
+Build complete customer and vehicle management.
+
+CUSTOMER FIELDS:
+- Customer Name.
+- Mobile Number.
+- Alternate Mobile Number.
+- Address.
+- Bike Owner Name.
+
+BIKE FIELDS:
+- Bike Company / Brand.
+- Bike Model.
+- Vehicle Registration Number.
+- Bike Colour.
+- Fuel Type.
+- Current Odometer / KM.
+
+Rules:
+- One customer can have multiple bikes.
+- One bike belongs to its linked customer.
+- Vehicle registration number must be normalized for duplicate detection.
+- Mobile number validation.
+- Search by name, mobile and registration number.
+- Customer creation is manual only.
+- No customer Excel import.
+- Customer opening dues are optional.
+- No old service history import.
+
+Customer profile:
+- Customer information.
+- Linked bikes.
+- Previous Job Cards.
+- Bike-wise service history.
+- Total spending.
+- Outstanding amount.
+- Payment history.
+
+Implement:
+- Add customer.
+- Edit customer.
+- View customer.
+- Add bike.
+- Edit bike.
+- Search.
+- Filters.
+- Pagination.
+- Soft delete.
+- Restore from Recycle Bin.
+
+Use proper validation and duplicate handling.
+
+---
+
+# PHASE 5 – SERVICE AND WASHING PACKAGE MANAGEMENT
+
+Create a service management module.
+
+Initial services:
+- Bike Repairing.
+- Bike Washing.
+- General Service.
+- Engine Oil Change.
+- Spare Parts Sales.
+- Water Wash.
+- Chain Cleaning & Lubrication.
+- Electrical Work.
+- Tyre & Puncture Repair.
+- Battery Service.
+- Bike Accessories Sales.
+- Pickup & Drop Service.
+
+Owner actions:
+- Create.
+- Edit.
+- Deactivate.
+- Delete eligible unused services.
+
+Allow predefined service rates and manual price editing.
+
+Washing package management:
+- Create packages.
+- Edit packages.
+- Delete eligible unused packages.
+- Set package name.
+- Description.
+- Washing charge.
+- Active/inactive status.
+
+Washing must remain a section within the Job Card, not a separate washing dashboard.
+
+Washing status must follow the main Job Card status.
+
+Washing chemical deduction is manual, not automatic.
+
+---
+
+# PHASE 6 – JOB CARD CREATION WIZARD
+
+Create the complete Job Card creation flow.
+
+Job Card numbering:
+AA-2026-0001
+
+Continue sequentially across years.
+
+Use a safe unique ID and concurrency-safe numbering mechanism. Do not rely on a frontend counter.
+
+One bike can have only one active Job Card at a time.
+
+Default status: Received.
+
+Create a step-by-step wizard.
+
+STEP 1 – Select Customer:
+- Search existing customer.
+- Add new customer.
+- Search mobile number.
+- Select customer.
+
+STEP 2 – Select Bike:
+- Search registration number.
+- Select existing bike.
+- Add new bike.
+
+STEP 3 – Bike Receiving Condition:
+- Fuel Level.
+- Existing Damage / Scratches.
+- Customer Complaint.
+- Accessories / Belongings.
+- Bike Key Received.
+- Other Notes.
+
+No receiving photos.
+
+STEP 4 – Select Work:
+- Predefined services.
+- Custom services.
+- Repairing.
+- Washing.
+- General service.
+- Custom service request.
+
+STEP 5 – Labour Charges:
+- Multiple labour entries with individual rates.
+- OR one combined labour amount.
+
+STEP 6 – Spare Parts:
+- Product.
+- Quantity.
+- Selling rate.
+- Total.
+- Stock availability warning.
+
+STEP 7 – Final Review:
+- Customer details.
+- Bike details.
+- Services.
+- Labour.
+- Parts.
+- Discounts.
+- Total.
+
+No estimate system.
+
+No mechanic assignment.
+
+One combined complaint/work description field.
+
+Create the Job Card and generate its unique number.
+
+Job Card must be editable subject to financial integrity rules.
+
+---
+
+# PHASE 7 – JOB CARD OPERATIONS AND DELIVERY
+
+Build the workshop workflow.
+
+Statuses:
+- Received.
+- Pending.
+- In Progress.
+- Washing.
+- Ready.
+- Delivered.
+- Cancelled.
+
+Features:
+- Kanban view.
+- Table view.
+- Search.
+- Filters.
+- Status update.
+- Job details.
+- Customer details.
+- Bike details.
+- Services.
+- Labour.
+- Parts.
+- Charges.
+- Payment status.
+- Timeline of Job Card status changes.
+
+One active Job Card per bike.
+
+Allow both repairing and washing in one Job Card.
+
+Delivery requirements:
+- Final invoice generated.
+- Payment status recorded.
+- Delivery date and time.
+- Delivered by owner.
+
+Credit delivery is allowed.
+
+The owner may deliver a bike with an outstanding amount.
+
+Cancellation:
+- Owner manually reviews stock adjustments.
+- Owner manually reviews payment/refund adjustments.
+- Preserve financial records.
+- Never silently restore stock or delete payment entries.
+
+---
+
+# PHASE 8 – BILLING, GST AND PDF INVOICES
+
+Create complete invoice management.
+
+Invoice numbering:
+AA-INV-2026-0001
+
+Sequential numbering continues across years.
+
+Invoice fields:
+- Business Logo.
+- Shop Name.
+- Address.
+- Mobile.
+- Customer Details.
+- Bike Details.
+- Job Card Number.
+- Service Breakdown.
+- Parts Breakdown.
+- Labour Charges.
+- Discounts.
+- Payment Details.
+- Final Amount.
+- Email.
+- GSTIN where applicable.
+- Terms & Conditions.
+- Thank You Message.
+
+GST:
+- Default Non-GST.
+- Owner manually enables/disables GST.
+- GSTIN and registration details required before GST invoice generation.
+- Validate configuration before allowing GST invoice.
+- Do not invent GST tax rates or legal classifications; rates must be configured appropriately.
+
+Invoice design:
+- Yellow-black branding.
+- White printable background.
+- Ink-efficient.
+- Professional.
+- Mobile-friendly PDF.
+
+Features:
+- Preview.
+- Finalize.
+- Download PDF.
+- Print.
+- Share manually via WhatsApp.
+
+Owner manually finalizes invoices.
+
+Finalized invoices must never be deleted.
+
+Corrections:
+- Adjustment record.
+- Credit note where appropriate.
+- Preserve original invoice.
+- Show corrected balance.
+
+---
+
+# PHASE 9 – PAYMENTS, RECEIPTS AND CREDIT MANAGEMENT
+
+Payment methods:
+- Cash.
+- UPI.
+- Google Pay.
+- PhonePe.
+- Paytm.
+- Bank Transfer.
+- Udhar / Credit.
+
+Support:
+- Advance.
+- Partial.
+- Full payment.
+- Multiple payments per invoice.
+- Outstanding dues.
+
+Payment receipt:
+- Generate receipt for every payment.
+- PDF download.
+- Print.
+- Share via WhatsApp.
+
+Credit:
+- Owner may deliver a bike with outstanding balance.
+- No fixed credit limit.
+- Owner decides each time.
+- Owner may set invoice due date.
+
+Overdue:
+- Dashboard overdue alert.
+- WhatsApp reminder option.
+
+Outstanding reports:
+- Customer-wise total due.
+- Invoice-wise due.
+- Overdue days.
+
+Payment editing:
+- Owner can directly edit payment details.
+- Preserve old values and correction history.
+- Recalculate balances.
+- Maintain financial integrity.
+
+Refunds:
+- Full.
+- Partial.
+- Linked to original payment.
+- Linked to cashbook.
+
+---
+
+# PHASE 10 – INVENTORY AND STOCK MANAGEMENT
+
+Create inventory module.
+
+Product categories:
+- Engine Oil & Lubricants.
+- Brake Shoes / Pads.
+- Air Filters.
+- Oil Filters.
+- Clutch Plates & Cables.
+- Chain & Sprocket Kits.
+- Tyres & Tubes.
+- Battery.
+- Electrical Parts.
+- Bike Accessories.
+- Washing Shampoo & Chemicals.
+- Cleaning Materials.
+- Other Spare Parts.
+
+Product fields:
+- Product Name.
+- SKU.
+- Category.
+- Brand.
+- Purchase Price.
+- Selling Price.
+- Current Stock.
+- Minimum Stock Level.
+- Unit.
+- Supplier.
+- Description.
+
+Units:
+- Piece.
+- Litre.
+- Set.
+- Box.
+- Pair.
+- Packet.
+- Bottle.
+- Meter.
+- Custom.
+
+Features:
+- Add/edit product.
+- Stock adjustment.
+- Stock increase.
+- Stock decrease.
+- Mandatory reason.
+- Damaged/expired records.
+- Low stock alert.
+- Inventory valuation.
+- Excel import.
+- CSV export.
+- SKU generation.
+- Future barcode compatibility.
+
+Automatic deduction:
+When parts are used in a Job Card, deduct inventory once.
+Prevent duplicate deductions on retries or sync.
+
+Negative stock:
+- Allowed.
+- Show warning.
+- Use last known purchase cost.
+- Next purchase recalculates weighted average cost.
+
+Washing chemicals:
+- Manual deduction only.
+
+Do not allow an invalid inventory cost calculation.
+
+---
+
+# PHASE 11 – SUPPLIERS AND PURCHASE MANAGEMENT
+
+This module is ONLINE ONLY.
+
+Do not create supplier purchases or supplier payments offline.
+
+Supplier fields:
+- Supplier Name.
+- Mobile.
+- Address.
+- GST Number.
+- Opening Balance.
+
+Opening supplier balances start at zero.
+
+Purchase fields:
+- Supplier.
+- Product.
+- Quantity.
+- Purchase Rate.
+- Total Amount.
+- Purchase Date.
+- Invoice / Bill Number.
+
+Features:
+- Add supplier.
+- Edit supplier.
+- View supplier.
+- Record purchase.
+- Partial purchase payment.
+- Full payment.
+- Cash.
+- UPI.
+- Bank Transfer.
+- Supplier outstanding.
+- Purchase history.
+
+Purchase must:
+- Increase stock.
+- Update weighted average cost.
+- Update supplier payable.
+- Create purchase transaction.
+
+Never count inventory purchase again as ordinary operating expense.
+
+---
+
+# PHASE 12 – EXPENSES, CASHBOOK AND DAILY CLOSING
+
+Expense categories:
+- Shop Rent.
+- Electricity Bill.
+- Water Bill.
+- Staff Salary / Wages.
+- Tea & Refreshments.
+- Cleaning Expenses.
+- Machine Repair / Maintenance.
+- Shop Supplies.
+- Transportation.
+- Internet / Mobile Recharge.
+- Miscellaneous.
+
+Expense fields:
+- Title.
+- Category.
+- Amount.
+- Mode.
+- Date & Time.
+- Notes.
+
+Cashbook:
+- Cash.
+- UPI.
+- Bank.
+
+Automatically record:
+- Customer payments.
+- Refunds.
+- Expenses.
+- Supplier payments.
+
+Daily closing:
+- Opening Cash.
+- Cash Sales Received.
+- UPI Received.
+- Bank Received.
+- Expenses Paid.
+- Refunds Paid.
+- Supplier Payments.
+- Closing Cash.
+- Outstanding Dues.
+- Total Sales.
+- Total Profit.
+- Cash Difference.
+
+Owner manually reviews and confirms daily closing.
+
+Require confirmation before closing.
+
+Carry forward closing balances appropriately.
+
+Avoid duplicate cashbook entries.
+
+---
+
+# PHASE 13 – REPORTS AND ANALYTICS
+
+Create:
+- Daily Sales.
+- Weekly Sales.
+- Monthly Sales.
+- Yearly Sales.
+- Service-wise Revenue.
+- Expense Report.
+- Profit & Loss.
+- Customer History.
+- Inventory/Stock.
+- Supplier Purchase.
+- Outstanding/Udhar.
+- Payment Mode.
+- Rework.
+- Returns.
+- Refunds.
+
+Filters:
+- Date range.
+- Customer.
+- Product.
+- Service.
+- Payment mode.
+- Status.
+
+Exports:
+- PDF.
+- Excel.
+- CSV.
+- Print.
+
+Accounting rules:
+- Revenue differs from collections.
+- Outstanding differs from received payments.
+- Inventory cost must be included correctly.
+- Supplier purchases must not be double-counted as expenses.
+- Refunds must reduce appropriate financial totals.
+- Report formulas must match cashbook and ledger records.
+
+---
+
+# PHASE 14 – NOTIFICATIONS AND WHATSAPP
+
+ERP notifications:
+- New Job Card Created.
+- Bike Ready for Delivery.
+- Payment Pending.
+- Customer Payment Received.
+- Low Stock Alert.
+- Supplier Payment Due.
+- Service Due.
+- Daily Business Summary.
+- Daily Closing Reminder.
+- Backup Completed.
+- Backup Failed.
+
+Channels:
+- Dashboard.
+- Browser notifications.
+- WhatsApp click-to-chat.
+
+WhatsApp:
+- Prefilled editable messages.
+- Owner manually sends.
+- No paid API.
+- Never claim a message was delivered automatically.
+
+Job Card WhatsApp fields:
+- Job Card Number.
+- Customer Name.
+- Bike Registration Number.
+- Selected Services.
+- Current Job Status.
+- Expected Delivery Date.
+- Shop Contact Details.
+
+Customer communication history is NOT required.
+
+Service reminders:
+- Manual due date.
+- Automatic interval.
+
+---
+
+# PHASE 15 – RETURNS, REFUNDS AND REWORK
+
+Rework:
+- Link to previous Job Card.
+
+Parts returns:
+- Record return.
+- Update stock appropriately.
+- Preserve original stock movement.
+
+Refunds:
+- Full.
+- Partial.
+- Linked to payment.
+- Cashbook adjustment.
+
+Separate reports:
+- Rework.
+- Returns.
+- Refunds.
+
+Do not delete original invoice or payment records.
+
+---
+
+# PHASE 16 – OFFLINE STORAGE AND SYNCHRONIZATION
+
+Offline operations allowed:
+- Customer creation.
+- Bike creation.
+- Job Card creation.
+- Job Card updates.
+- Status updates.
+- Invoice creation.
+- Payment recording.
+- Expenses.
+- Inventory stock entry.
+- Inventory adjustment.
+- View synced customer data.
+- View synced bikes.
+- View synced Job Cards.
+- View cached inventory.
+- View cached dashboard/reports.
+
+Supplier purchase and supplier payment creation are online-only.
+
+Use:
+- IndexedDB.
+- Dexie or equivalent.
+- Stable UUIDs.
+- Offline operation queue.
+- Idempotent synchronization.
+- Pending sync count.
+- Online/offline indicator.
+
+Same owner can use multiple devices.
+
+Conflict handling:
+- Preserve both versions.
+- Ask owner to review.
+- Never silently overwrite a conflict.
+
+Stock and financial operations require particular care.
+
+Implement a safe strategy for offline operation IDs and transaction deduplication.
+
+Do not use a simple last-write-wins strategy for financial records.
+
+Local clearing:
+- Warn owner.
+- Require successful cloud sync before clearing.
+- Do not delete pending offline operations.
+
+Implement a browser service worker for offline application resources, but do not make the site installable or display PWA installation prompts.
+
+---
+
+# PHASE 17 – GOOGLE DRIVE BACKUP AND JSON RESTORE
+
+Implement:
+- Owner-authorized Google Drive integration.
+- Manual JSON backup.
+- Daily backup attempt where technically supported.
+- 90-day retention.
+- Backup status.
+- Backup failure notification.
+- Restore Replace.
+- Restore Merge.
+- Safety backup before restore.
+- Confirmation.
+
+Security:
+- Secure OAuth.
+- Never expose tokens.
+- Validate backup structure.
+- Reject corrupt backup files.
+- Version backup schema.
+- Handle large datasets safely.
+
+IMPORTANT:
+Research current Google Drive API and Firebase free-tier requirements.
+
+If automatic daily background backup cannot be guaranteed with the ₹0 architecture:
+- Explain the limitation.
+- Implement the best reliable free-first workflow.
+- Keep manual JSON download available.
+- Never falsely report a successful backup.
+
+---
+
+# PHASE 18 – SETTINGS AND ENGLISH/HINDI LANGUAGE
+
+Settings:
+- Business information.
+- Logo.
+- Invoice accent colour.
+- Terms and conditions.
+- Thank-you message.
+- GST settings.
+- Opening time.
+- Closing time.
+- Financial year.
+- Services.
+- Washing packages.
+- Theme.
+- Language.
+
+Regional settings:
+- Currency INR.
+- DD/MM/YYYY.
+- 12-hour time.
+- Owner-configurable financial year.
+- Sequential numbering across years.
+
+Language:
+- English.
+- Hindi toggle.
+
+Implement complete translation dictionaries for all application UI text.
+
+Do not translate customer-entered names, addresses or descriptions automatically.
+
+---
+
+# PHASE 19 – GLOBAL SEARCH AND RECYCLE BIN
+
+Global search across:
+- Customers.
+- Bikes.
+- Job Cards.
+- Invoices.
+- Products.
+- SKUs.
+- Suppliers.
+
+Job Card filters:
+- Job Card Number.
+- Customer.
+- Mobile.
+- Registration.
+- Status.
+- Date range.
+- Payment status.
+- Service.
+- Amount range.
+
+Recycle Bin:
+- Soft delete eligible master/operational records.
+- Restore.
+- Confirmation before deletion.
+- Default list size 50.
+
+Financial transactions must not be permanently deleted.
+
+Do not create an activity-log module.
+
+---
+
+# PHASE 20 – COMPLETE INTEGRATION AND QUALITY ASSURANCE
+
+Perform full end-to-end ERP testing after development.
+
+Devices:
+- Android.
+- iPhone.
+- Tablet.
+- Laptop.
+- Desktop.
+
+Test workflows:
+
+1. Owner login.
+2. Create customer.
+3. Add multiple bikes.
+4. Create Job Card.
+5. Add labour.
+6. Add spare parts.
+7. Deduct stock.
+8. Update status.
+9. Generate invoice.
+10. Record advance payment.
+11. Record partial payment.
+12. Deliver with outstanding balance.
+13. Generate receipt.
+14. Add expense.
+15. Record supplier purchase.
+16. Record supplier payment.
+17. Process return.
+18. Process refund.
+19. Create rework Job Card.
+20. Close daily cashbook.
+21. Generate reports.
+22. Export reports.
+23. Go offline.
+24. Create offline records.
+25. Reconnect.
+26. Sync records.
+27. Resolve conflicts.
+28. Create backup.
+29. Restore backup.
+30. Verify financial consistency.
+
+Also test:
+- Duplicate transaction prevention.
+- Unique numbering.
+- Firebase security.
+- Validation.
+- Responsive design.
+- Empty states.
+- Loading states.
+- Error handling.
+- Session lock.
+- PIN attempts.
+- Password reset.
+- Browser notifications.
+
+Create a detailed TESTING_CHECKLIST.md.
+
+Fix all critical and high-priority defects before deployment.
+
+Do not invent test results. Mark unverified tests as pending.
+
+---
+
+# PHASE 21 – FIREBASE PRODUCTION SETUP AND NETLIFY DEPLOYMENT
+
+Prepare production deployment.
+
+Firebase:
+- Create project.
+- Configure Authentication.
+- Enable Firestore.
+- Apply security rules.
+- Apply indexes.
+- Configure allowed domains.
+- Configure environment variables.
+- Verify owner access.
+
+Netlify:
+- Connect Git repository.
+- Configure build command.
+- Configure publish directory.
+- Configure environment variables.
+- Configure SPA redirects.
+- Deploy production build.
+- Verify routes.
+- Verify Firebase connectivity.
+
+Create:
+- FIREBASE_SETUP.md.
+- NETLIFY_DEPLOYMENT.md.
+- ENVIRONMENT_VARIABLES.md.
+
+Never commit `.env` files containing secrets.
+
+Never expose admin SDK credentials.
+
+Verify live application:
+- Login.
+- Dashboard.
+- Customer creation.
+- Job Card.
+- Invoice.
+- Payment.
+- Inventory.
+- Offline behavior.
+- Security.
+
+Do not claim deployment succeeded until the actual deployment is verified.
+
+Initial domain:
+Use the free Netlify subdomain.
+
+---
+
+# PHASE 22 – FINAL DOCUMENTATION AND HANDOVER
+
+Prepare final documentation:
+
+1. README.md
+2. USER_MANUAL.md
+3. FIREBASE_SETUP.md
+4. NETLIFY_DEPLOYMENT.md
+5. DATABASE_SCHEMA.md
+6. FIREBASE_SECURITY.md
+7. TESTING_CHECKLIST.md
+8. BACKUP_RESTORE_GUIDE.md
+9. TROUBLESHOOTING.md
+10. FUTURE_UPGRADE_ROADMAP.md
+11. DEVELOPMENT_PROGRESS.md
+
+Include:
+- Source code.
+- Final folder structure.
+- Live deployment address.
+- Firebase setup details.
+- Owner login setup instructions.
+- Backup instructions.
+- Restore instructions.
+- How to add services.
+- How to add inventory.
+- How to create Job Cards.
+- How to create invoices.
+- How to manage outstanding dues.
+- How to close daily cashbook.
+- How to resolve sync conflicts.
+
+Create a final handover checklist.
+
+Do not claim a feature is implemented unless its implementation and tests are verified.
+
+---
+
+# GLOBAL FINANCIAL RULES
+
+These rules apply throughout the entire ERP.
+
+Example:
+
+Invoice amount = ₹1,000.
+
+Payment received = ₹600.
+
+Outstanding = ₹400.
+
+Correct:
+- Revenue = ₹1,000.
+- Received payment = ₹600.
+- Outstanding = ₹400.
+
+Incorrect:
+- Revenue = ₹600.
+- Received payment = ₹1,000.
+
+Maintain separate records for:
+- Sales.
+- Collections.
+- Outstanding.
+- Refunds.
+- Inventory cost.
+- Expenses.
+- Supplier payables.
+- Cash.
+- UPI.
+- Bank.
+- Profit.
+- Cash surplus.
+
+Document all calculation formulas.
+
+Use safe rounding and paise-level precision where appropriate.
+
+Do not calculate financial balances using unreliable frontend-only state.
+
+---
+
+# GLOBAL ANTIGRAVITY EXECUTION INSTRUCTION
+
+For each phase:
+
+1. Inspect the current project.
+2. Read existing documentation.
+3. Identify previously implemented functionality.
+4. Understand database schema and dependencies.
+5. Implement only the current phase.
+6. Integrate it with existing modules.
+7. Preserve existing functionality.
+8. Run build and type checks.
+9. Fix introduced errors.
+10. Summarize changed files.
+11. Provide manual verification steps.
+12. Update DEVELOPMENT_PROGRESS.md.
+
+Never start a later phase automatically.
+
+Never generate fake data as a substitute for working backend integration.
+
+If any requirement cannot be implemented with the current free infrastructure, explain it and provide a practical alternative.
+
+---
+
+# DEVELOPMENT PROGRESS TRACKER
+
+Maintain this checklist throughout development:
+
+- [ ] Phase 0 – Architecture
+- [ ] Phase 1 – Project Setup
+- [ ] Phase 2 – Authentication & Branding
+- [ ] Phase 3 – Dashboard
+- [ ] Phase 4 – Customers & Bikes
+- [ ] Phase 5 – Services & Washing
+- [ ] Phase 6 – Job Card Wizard
+- [ ] Phase 7 – Workshop Workflow
+- [ ] Phase 8 – Billing & Invoices
+- [ ] Phase 9 – Payments & Credit
+- [ ] Phase 10 – Inventory
+- [ ] Phase 11 – Suppliers & Purchases
+- [ ] Phase 12 – Expenses & Cashbook
+- [ ] Phase 13 – Reports
+- [ ] Phase 14 – Notifications
+- [ ] Phase 15 – Returns & Rework
+- [ ] Phase 16 – Offline & Sync
+- [ ] Phase 17 – Backup & Restore
+- [ ] Phase 18 – Settings & Language
+- [ ] Phase 19 – Global Search & Recycle Bin
+- [ ] Phase 20 – Complete QA
+- [ ] Phase 21 – Production Deployment
+- [ ] Phase 22 – Documentation & Handover
+
+Only mark a phase complete after its acceptance criteria are met.
+
+END OF MASTER DEVELOPMENT SPECIFICATION.

@@ -1,0 +1,136 @@
+{
+  "app": {
+    "name": "अखिलेश ऑटोमोबाइल्स",
+    "tagline": "संपूर्ण वर्कशॉप प्रबंधन ईआरपी"
+  },
+  "nav": {
+    "dashboard": "डैशबोर्ड",
+    "jobCards": "जॉब कार्ड्स",
+    "customers": "ग्राहक और बाइक",
+    "inventory": "इन्वेंटरी",
+    "suppliers": "सप्लायर्स और खरीद",
+    "billing": "बिलिंग और भुगतान",
+    "expenses": "खर्च और कैशबुक",
+    "reports": "रिपोर्ट्स",
+    "notifications": "रिमाइंडर और सूचनाएं",
+    "backups": "बैकअप और रिस्टोर",
+    "settings": "सेटिंग्स"
+  },
+  "header": {
+    "searchPlaceholder": "ग्राहक, बाइक नंबर, जॉब कार्ड, बिल खोजें...",
+    "notifications": "सूचनाएं",
+    "noNotifications": "अभी कोई नई सूचना नहीं है।",
+    "lockScreen": "स्क्रीन लॉक करें",
+    "signOut": "लॉग आउट",
+    "owner": "मालिक"
+  },
+  "dashboard": {
+    "title": "वर्कशॉप डैशबोर्ड",
+    "subtitle": "लाइव संचालन और वित्तीय विवरण",
+    "filters": {
+      "today": "आज",
+      "yesterday": "कल",
+      "thisWeek": "इस सप्ताह",
+      "thisMonth": "इस महीने",
+      "lastMonth": "पिछला महीना",
+      "thisYear": "इस वर्ष",
+      "custom": "कस्टम तिथि"
+    },
+    "kpi": {
+      "revenue": "कुल आय",
+      "expenses": "खर्च",
+      "netProfit": "शुद्ध लाभ",
+      "bikesReceived": "प्राप्त बाइक",
+      "pendingJobs": "लंबित जॉब",
+      "inProgressJobs": "चालू जॉब",
+      "readyForDelivery": "डिलीवरी के लिए तैयार",
+      "deliveredBikes": "डिलीवर हुई बाइक",
+      "totalCustomers": "कुल ग्राहक",
+      "inventoryValue": "स्टॉक मूल्य",
+      "lowStock": "कम स्टॉक उत्पाद",
+      "outstandingDues": "बकाया राशि"
+    },
+    "targets": {
+      "title": "दैनिक लक्ष्य",
+      "revenueTarget": "आय लक्ष्य",
+      "jobCardTarget": "जॉब कार्ड लक्ष्य",
+      "achievement": "प्रगति"
+    },
+    "sections": {
+      "revenueChart": "आय और खर्च ग्राफ",
+      "recentJobCards": "हाल के जॉब कार्ड",
+      "recentPayments": "हाल के भुगतान",
+      "recentExpenses": "हाल के खर्च",
+      "recentPurchases": "हाल की खरीद",
+      "lowStockAlerts": "कम स्टॉक अलर्ट",
+      "serviceReminders": "आगामी सर्विस रिमाइंडर",
+      "supplierDues": "सप्लायर बकाया"
+    }
+  },
+  "forms": {
+    "name": "नाम",
+    "mobile": "मोबाइल नंबर",
+    "address": "पता",
+    "notes": "टिप्पणी",
+    "amount": "राशि (₹)",
+    "date": "तिथि",
+    "category": "श्रेणी",
+    "requiredField": "यह फ़ील्ड आवश्यक है"
+  },
+  "validation": {
+    "invalidMobile": "मान्य 10-अंकीय मोबाइल नंबर दर्ज करें",
+    "invalidEmail": "मान्य ईमेल पता दर्ज करें",
+    "invalidGstin": "मान्य 15-अंकीय GSTIN दर्ज करें",
+    "positiveAmount": "राशि शून्य से अधिक होनी चाहिए"
+  },
+  "tables": {
+    "actions": "कार्रवाई",
+    "status": "स्थिति",
+    "total": "कुल",
+    "previous": "पिछला",
+    "next": "अगला",
+    "showing": "दिखाया जा रहा है"
+  },
+  "dialogs": {
+    "confirmTitle": "कार्रवाई की पुष्टि करें",
+    "confirmDelete": "क्या आप वाकई इस रिकॉर्ड को रीसायकल बिन में भेजना चाहते हैं?",
+    "yesConfirm": "पुष्टि करें",
+    "cancel": "रद्द करें"
+  },
+  "settings": {
+    "title": "वर्कशॉप सेटिंग्स",
+    "subtitle": "व्यवसाय प्रोफ़ाइल, बिल ब्रांडिंग, जीएसटी, सेवाएं, सुरक्षा और भाषा",
+    "tabs": {
+      "business": "व्यवसाय और क्षेत्रीय",
+      "gst": "जीएसटी और बिल",
+      "services": "सेवाएं और वॉशिंग",
+      "security": "सुरक्षा और पिन"
+    },
+    "businessProfile": "व्यवसाय प्रोफ़ाइल और ब्रांडिंग",
+    "openingTime": "खुलने का समय",
+    "closingTime": "बंद होने का समय",
+    "financialYear": "वित्तीय वर्ष",
+    "regionalFormats": "क्षेत्रीय प्रारूप (INR • DD/MM/YYYY • 12-घंटे AM/PM)",
+    "theme": "थीम",
+    "language": "भाषा"
+  },
+  "reports": {
+    "title": "रिपोर्ट्स और विश्लेषण",
+    "exportPdf": "पीडीएफ",
+    "exportExcel": "एक्सेल",
+    "exportCsv": "सीएसवी",
+    "print": "प्रिंट"
+  },
+  "common": {
+    "save": "सहेजें",
+    "cancel": "रद्द करें",
+    "delete": "हटाएं",
+    "edit": "संपादित करें",
+    "search": "खोजें",
+    "loading": "लोड हो रहा है...",
+    "noRecords": "अभी कोई रिकॉर्ड नहीं है",
+    "add": "जोड़ें",
+    "close": "बंद करें",
+    "refresh": "रीफ्रेश"
+  }
+}
