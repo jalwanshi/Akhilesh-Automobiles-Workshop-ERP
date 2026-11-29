@@ -131,47 +131,55 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-5">
-      {/* Cinematic Automotive Welcome Banner (3:1 aspect ratio matching 2172x724 artwork) */}
-      <div className="relative rounded-2xl overflow-hidden border border-border-subtle bg-[#13151a] text-white shadow-card min-h-[190px] sm:min-h-[240px] lg:aspect-[3/1] lg:max-h-[380px] flex flex-col justify-center">
+      {/* Cinematic Automotive Welcome Banner */}
+      <div className="relative rounded-2xl overflow-hidden border border-border-subtle bg-[#101217] text-white shadow-elevated min-h-[172px] sm:min-h-[196px] flex items-center">
         <img
           src={workshopBannerImg}
           alt="Akhilesh Automobiles Workshop"
-          className="absolute inset-0 h-full w-full object-cover object-center opacity-85"
+          className="absolute right-0 top-0 h-full w-full lg:w-[68%] object-cover object-[68%_center] opacity-45 sm:opacity-85 transition-opacity"
         />
         <div
           className="absolute inset-0 pointer-events-none"
           style={{
             background:
-              'linear-gradient(90deg, rgba(16,18,23,0.86) 0%, rgba(16,18,23,0.52) 45%, rgba(16,18,23,0.10) 100%)',
+              'linear-gradient(90deg, #101217 0%, rgba(16,18,23,0.94) 34%, rgba(16,18,23,0.52) 58%, rgba(16,18,23,0.12) 100%)',
+          }}
+        />
+        <div
+          className="absolute inset-0 pointer-events-none lg:hidden"
+          style={{
+            background:
+              'linear-gradient(180deg, rgba(16,18,23,0.55) 0%, rgba(16,18,23,0.82) 100%)',
           }}
         />
 
-        <div className="relative z-10 p-5 sm:p-6 lg:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1.5 max-w-xl">
-            <p className="text-xs font-medium text-neutral-400">Welcome back,</p>
+        <div className="relative z-10 w-full p-5 sm:p-6 lg:p-7 flex flex-col justify-between gap-4">
+          <div className="space-y-1.5 max-w-lg">
+            <p className="text-xs font-semibold uppercase tracking-[0.08em] text-brand-yellow/90">
+              Welcome back
+            </p>
             <h1 className="font-heading text-2xl sm:text-[28px] lg:text-[32px] font-bold tracking-[-0.025em] text-white">
               {BUSINESS_INFO.owner}
             </h1>
-            <p className="text-[13px] sm:text-sm text-neutral-400 font-normal leading-relaxed">
+            <p className="text-[13px] sm:text-sm text-neutral-300 font-normal leading-relaxed">
               {t('dashboard.subtitle')}
             </p>
-            <div className="pt-1.5">
-              <div className="w-14 h-[3px] bg-brand-yellow rounded-full" />
+            <div className="pt-1">
+              <div className="w-12 h-[3px] bg-brand-yellow rounded-full" />
             </div>
           </div>
 
-          <div className="flex flex-wrap sm:flex-col items-start sm:items-end gap-2.5 shrink-0">
-            <div className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-black/55 backdrop-blur-md border border-white/15 text-xs">
-              <Calendar className="w-4 h-4 text-brand-yellow shrink-0" />
-              <div className="text-left sm:text-right leading-tight">
-                <p className="font-semibold text-white">{dateString}</p>
-                <p className="text-[11px] text-neutral-400 tabular-nums">{timeString}</p>
-              </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-black/55 backdrop-blur-md border border-white/15 text-xs">
+              <Calendar className="w-3.5 h-3.5 text-brand-yellow shrink-0" />
+              <span className="font-semibold text-white">{dateString}</span>
+              <span className="text-neutral-400">•</span>
+              <span className="text-neutral-300 font-mono tabular-nums">{timeString}</span>
             </div>
             <Button
               variant="outline"
               size="sm"
-              className="bg-black/45 border-white/15 text-white hover:bg-white/10 hover:text-white"
+              className="bg-black/50 backdrop-blur-md border-white/15 text-white hover:bg-white/10 hover:text-white"
               leftIcon={<RefreshCw className={cn('w-3.5 h-3.5', isLoading && 'animate-spin')} />}
               onClick={() => void loadData()}
             >
