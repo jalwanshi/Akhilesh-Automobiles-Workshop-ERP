@@ -385,6 +385,163 @@ export function DashboardPage() {
             </button>
           </div>
 
+          {/* Live Workshop Pulse Widgets: Service Bays | Financial Health | Attention Required */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
+            {/* Widget 1: Live Service Bay Pipeline */}
+            <Card className="space-y-3 hover:border-brand-yellow/40 transition-colors">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-brand-yellow animate-pulse" />
+                  <h3 className="type-card-title text-sm">Live Service Bays</h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => navigate('/job-cards')}
+                  className="text-xs font-semibold text-brand-yellow hover:underline"
+                >
+                  Open Board →
+                </button>
+              </div>
+              <div className="h-2 w-full rounded-full bg-surface-muted overflow-hidden flex">
+                {totalPipelineJobs > 0 ? (
+                  jobBreakdown.map((stage) =>
+                    stage.value > 0 ? (
+                      <div
+                        key={stage.name}
+                        style={{
+                          width: `${(stage.value / totalPipelineJobs) * 100}%`,
+                          backgroundColor: stage.color,
+                        }}
+                        title={`${stage.name}: ${stage.value}`}
+                      />
+                    ) : null,
+                  )
+                ) : (
+                  <div className="w-full bg-surface-muted" />
+                )}
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {jobBreakdown.slice(0, 4).map((stage) => (
+                  <button
+                    key={stage.name}
+                    type="button"
+                    onClick={() => navigate('/job-cards')}
+                    className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface-canvas/70 border border-border-subtle hover:border-border-strong text-xs transition-colors"
+                  >
+                    <span className="flex items-center gap-1.5 text-ink-secondary truncate">
+                      <span
+                        className="w-2 h-2 rounded-full shrink-0"
+                        style={{ backgroundColor: stage.color }}
+                      />
+                      <span className="truncate">{stage.name}</span>
+                    </span>
+                    <span className="font-mono tabular-nums font-semibold text-ink-primary">
+                      {stage.value}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </Card>
+
+            {/* Widget 2: Financial Health & Collection Meter */}
+            {(() => {
+              const rev = snapshot.kpis.revenuePaise;
+              const dues = snapshot.kpis.outstandingDuesPaise;
+              const totalBilled = rev + dues;
+              const collectionPct = totalBilled > 0 ? Math.round((rev / totalBilled) * 100) : 100;
+              const marginPct =
+                rev > 0 ? Math.round((snapshot.kpis.netProfitPaise / rev) * 100) : 0;
+              return (
+                <Card className="space-y-3 hover:border-status-success/40 transition-colors">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <TrendingUp className="w-4 h-4 text-status-success" />
+                      <h3 className="type-card-title text-sm">Cash &amp; Margin Health</h3>
+                    </div>
+                    <Badge variant={marginPct >= 0 ? 'success' : 'danger'}>
+                      {marginPct}% Margin
+                    </Badge>
+                  </div>
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-ink-muted">Collection Rate</span>
+                      <span className="font-mono tabular-nums font-semibold text-ink-primary">
+                        {collectionPct}%
+                      </span>
+                    </div>
+                    <div className="h-2 w-full rounded-full bg-surface-muted overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-status-success transition-all duration-300"
+                        style={{ width: `${collectionPct}%` }}
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 pt-0.5 text-xs">
+                    <div className="px-2.5 py-1.5 rounded-lg bg-surface-canvas/70 border border-border-subtle">
+                      <p className="text-[11px] text-ink-muted">Collected</p>
+                      <p className="font-mono tabular-nums font-semibold text-status-success mt-0.5 truncate">
+                        {formatINR(rev)}
+                      </p>
+                    </div>
+                    <div className="px-2.5 py-1.5 rounded-lg bg-surface-canvas/70 border border-border-subtle">
+                      <p className="text-[11px] text-ink-muted">Pending Dues</p>
+                      <p className="font-mono tabular-nums font-semibold text-status-warning mt-0.5 truncate">
+                        {formatINR(dues)}
+                      </p>
+                    </div>
+                  </div>
+                </Card>
+              );
+            })()}
+
+            {/* Widget 3: Workshop Attention & Alerts */}
+            <Card className="space-y-3 hover:border-status-warning/40 transition-colors">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 text-brand-yellow" />
+                  <h3 className="type-card-title text-sm">Needs Attention</h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => navigate('/notifications')}
+                  className="text-xs font-semibold text-brand-yellow hover:underline"
+                >
+                  Alerts →
+                </button>
+              </div>
+              <div className="space-y-2 text-xs">
+                <button
+                  type="button"
+                  onClick={() => navigate('/inventory')}
+                  className="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-surface-canvas/70 border border-border-subtle hover:border-border-strong transition-colors"
+                >
+                  <span className="text-ink-secondary font-medium">Low Stock Spare Parts</span>
+                  <Badge variant={snapshot.kpis.lowStockProducts > 0 ? 'warning' : 'success'}>
+                    {snapshot.kpis.lowStockProducts} items
+                  </Badge>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/billing')}
+                  className="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-surface-canvas/70 border border-border-subtle hover:border-border-strong transition-colors"
+                >
+                  <span className="text-ink-secondary font-medium">Overdue Invoices</span>
+                  <Badge variant={overdueCount > 0 ? 'danger' : 'success'}>
+                    {overdueCount} due
+                  </Badge>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/job-cards')}
+                  className="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-surface-canvas/70 border border-border-subtle hover:border-border-strong transition-colors"
+                >
+                  <span className="text-ink-secondary font-medium">Active Workshop Jobs</span>
+                  <Badge variant="yellow">{totalPipelineJobs} total</Badge>
+                </button>
+              </div>
+            </Card>
+          </div>
+
           {/* Middle 3-Column Bento Grid: Revenue Overview | Job Breakdown | Quick Actions */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
             {/* Revenue Overview Chart */}
