@@ -132,50 +132,58 @@ export function DashboardPage() {
   return (
     <div className="space-y-5">
       {/* Cinematic Automotive Welcome Banner */}
-      <div className="relative rounded-2xl overflow-hidden border border-border-subtle bg-[#101217] text-white shadow-elevated min-h-[172px] sm:min-h-[196px] flex items-center">
+      <div className="relative rounded-2xl overflow-hidden border border-border-subtle bg-[#101217] text-white shadow-elevated min-h-[188px] sm:min-h-[214px] flex items-center">
+        <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-brand-yellow via-brand-yellow/45 to-transparent z-20" />
         <img
           src={workshopBannerImg}
           alt="Akhilesh Automobiles Workshop"
-          className="absolute right-0 top-0 h-full w-full lg:w-[68%] object-cover object-[68%_center] opacity-45 sm:opacity-85 transition-opacity"
+          className="absolute right-0 top-0 h-full w-full lg:w-[62%] object-cover object-[72%_center] opacity-40 sm:opacity-85 transition-opacity"
         />
         <div
           className="absolute inset-0 pointer-events-none"
           style={{
             background:
-              'linear-gradient(90deg, #101217 0%, rgba(16,18,23,0.94) 34%, rgba(16,18,23,0.52) 58%, rgba(16,18,23,0.12) 100%)',
+              'linear-gradient(90deg, #101217 0%, rgba(16,18,23,0.96) 38%, rgba(16,18,23,0.62) 60%, rgba(16,18,23,0.08) 100%)',
           }}
         />
         <div
           className="absolute inset-0 pointer-events-none lg:hidden"
           style={{
             background:
-              'linear-gradient(180deg, rgba(16,18,23,0.55) 0%, rgba(16,18,23,0.82) 100%)',
+              'linear-gradient(180deg, rgba(16,18,23,0.55) 0%, rgba(16,18,23,0.85) 100%)',
           }}
         />
 
         <div className="relative z-10 w-full p-5 sm:p-6 lg:p-7 flex flex-col justify-between gap-4">
-          <div className="space-y-1.5 max-w-lg">
-            <p className="text-xs font-semibold uppercase tracking-[0.08em] text-brand-yellow/90">
-              Welcome back
-            </p>
+          <div className="space-y-1.5 max-w-xl">
+            <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-brand-yellow/10 border border-brand-yellow/25 text-[11px] font-semibold text-brand-yellow">
+              <span className="w-1.5 h-1.5 rounded-full bg-status-success animate-pulse" />
+              <span>{BUSINESS_INFO.name} • Live</span>
+            </div>
             <h1 className="font-heading text-2xl sm:text-[28px] lg:text-[32px] font-bold tracking-[-0.025em] text-white">
               {BUSINESS_INFO.owner}
             </h1>
             <p className="text-[13px] sm:text-sm text-neutral-300 font-normal leading-relaxed">
               {t('dashboard.subtitle')}
             </p>
-            <div className="pt-1">
-              <div className="w-12 h-[3px] bg-brand-yellow rounded-full" />
-            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+            <Button
+              size="sm"
+              leftIcon={<Plus className="w-3.5 h-3.5" />}
+              onClick={() => navigate('/job-cards/new')}
+            >
+              New Job Card
+            </Button>
+
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-black/55 backdrop-blur-md border border-white/15 text-xs">
               <Calendar className="w-3.5 h-3.5 text-brand-yellow shrink-0" />
               <span className="font-semibold text-white">{dateString}</span>
               <span className="text-neutral-400">•</span>
               <span className="text-neutral-300 font-mono tabular-nums">{timeString}</span>
             </div>
+
             <Button
               variant="outline"
               size="sm"
@@ -186,6 +194,44 @@ export function DashboardPage() {
               Refresh Data
             </Button>
           </div>
+
+          {snapshot && (
+            <div className="flex flex-wrap items-center gap-2 pt-0.5 max-w-xl">
+              <button
+                type="button"
+                onClick={() => navigate('/job-cards')}
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 text-xs transition-colors"
+              >
+                <Wrench className="w-3.5 h-3.5 text-brand-yellow" />
+                <span className="text-neutral-300">Active Jobs</span>
+                <span className="font-mono tabular-nums font-semibold text-white">
+                  {totalPipelineJobs}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/billing')}
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 text-xs transition-colors"
+              >
+                <IndianRupee className="w-3.5 h-3.5 text-status-success" />
+                <span className="text-neutral-300">Revenue</span>
+                <span className="font-mono tabular-nums font-semibold text-white">
+                  {formatINR(snapshot.kpis.revenuePaise)}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/inventory')}
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 text-xs transition-colors"
+              >
+                <AlertTriangle className="w-3.5 h-3.5 text-status-warning" />
+                <span className="text-neutral-300">Low Stock</span>
+                <span className="font-mono tabular-nums font-semibold text-white">
+                  {snapshot.kpis.lowStockProducts}
+                </span>
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
