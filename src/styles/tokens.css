@@ -4,6 +4,11 @@
    ========================================================================== */
 
 :root {
+  /* Typography */
+  --font-primary: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+  --font-heading: 'Space Grotesk', 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
   /* Brand Palette */
   --brand-yellow: #f5c400;
   --brand-yellow-hover: #e0b300;

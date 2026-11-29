@@ -31,8 +31,8 @@
     color: var(--ink-primary);
     font-family: var(--font-primary);
     font-size: var(--text-base);
+    font-weight: 500;
     line-height: var(--line-height-normal);
-    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     touch-action: manipulation;
@@ -43,8 +43,15 @@
   h3,
   h4 {
     font-family: var(--font-heading);
+    font-weight: 700;
     letter-spacing: var(--letter-spacing-tight);
     line-height: var(--line-height-tight);
+  }
+
+  button,
+  th,
+  label {
+    font-weight: 600;
   }
 
   button,
