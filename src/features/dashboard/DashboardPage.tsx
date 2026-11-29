@@ -40,7 +40,7 @@ import { EmptyState, Skeleton } from '@/components/common/Feedback';
 import { DailySummaryModal } from './DailySummaryModal';
 import { getOutstandingReports } from '@/features/payments/paymentService';
 import { useNavigate } from 'react-router-dom';
-import workshopBannerImg from '@/assets/login screen.png';
+import workshopBannerImg from '@/assets/dashboard image .png';
 import {
   fetchDashboardSnapshot,
   getDateRangeBounds,
@@ -136,7 +136,7 @@ export function DashboardPage() {
         <img
           src={workshopBannerImg}
           alt="Akhilesh Automobiles Workshop"
-          className="absolute right-0 top-0 h-full w-full lg:w-[58%] object-cover object-center opacity-55"
+          className="absolute right-0 top-0 h-full w-full lg:w-[60%] object-cover object-center opacity-65"
         />
         <div
           className="absolute inset-0 pointer-events-none"
