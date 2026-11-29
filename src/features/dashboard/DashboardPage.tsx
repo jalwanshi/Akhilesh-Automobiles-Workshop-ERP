@@ -154,7 +154,8 @@ export function DashboardPage() {
           }}
         />
 
-        <div className="relative z-10 w-full p-5 sm:p-6 lg:p-7 flex flex-col justify-between gap-4">
+        <div className="relative z-10 w-full p-5 sm:p-6 lg:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+          <div className="flex flex-col justify-between gap-4 min-w-0">
           <div className="space-y-1.5 max-w-xl">
             <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-brand-yellow/10 border border-brand-yellow/25 text-[11px] font-semibold text-brand-yellow">
               <span className="w-1.5 h-1.5 rounded-full bg-status-success animate-pulse" />
@@ -229,6 +230,57 @@ export function DashboardPage() {
                 <span className="font-mono tabular-nums font-semibold text-white">
                   {snapshot.kpis.lowStockProducts}
                 </span>
+              </button>
+            </div>
+          )}
+          </div>
+
+          {/* Right-Side Glassmorphic Workshop HUD Card */}
+          {snapshot && (
+            <div className="w-full sm:w-auto lg:w-64 shrink-0 rounded-2xl bg-black/65 backdrop-blur-md border border-white/15 p-3.5 space-y-2.5 shadow-elevated">
+              <div className="flex items-center justify-between border-b border-white/10 pb-2">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-300">
+                  Workshop Pulse
+                </span>
+                <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-status-success">
+                  <span className="w-1.5 h-1.5 rounded-full bg-status-success animate-pulse" />
+                  Live
+                </span>
+              </div>
+              <div className="space-y-1.5 text-xs">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-neutral-400">Net Profit</span>
+                  <span
+                    className={cn(
+                      'font-mono tabular-nums font-semibold',
+                      snapshot.kpis.netProfitPaise >= 0
+                        ? 'text-status-success'
+                        : 'text-status-danger',
+                    )}
+                  >
+                    {formatINR(snapshot.kpis.netProfitPaise)}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-neutral-400">Delivered</span>
+                  <span className="font-mono tabular-nums font-semibold text-white">
+                    {snapshot.kpis.deliveredBikes} bikes
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-neutral-400">Pending Dues</span>
+                  <span className="font-mono tabular-nums font-semibold text-brand-yellow">
+                    {formatINR(snapshot.kpis.outstandingDuesPaise)}
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => navigate('/reports')}
+                className="w-full pt-2 border-t border-white/10 text-[11px] font-semibold text-brand-yellow hover:text-brand-yellow-hover flex items-center justify-between transition-colors"
+              >
+                <span>Open Reports</span>
+                <ArrowUpRight className="w-3.5 h-3.5" />
               </button>
             </div>
           )}
