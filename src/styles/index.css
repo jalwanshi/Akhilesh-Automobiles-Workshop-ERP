@@ -31,8 +31,9 @@
     color: var(--ink-primary);
     font-family: var(--font-primary);
     font-size: var(--text-base);
-    font-weight: 500;
+    font-weight: var(--font-regular);
     line-height: var(--line-height-normal);
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     touch-action: manipulation;
@@ -43,15 +44,8 @@
   h3,
   h4 {
     font-family: var(--font-heading);
-    font-weight: 700;
     letter-spacing: var(--letter-spacing-tight);
     line-height: var(--line-height-tight);
-  }
-
-  button,
-  th,
-  label {
-    font-weight: 600;
   }
 
   button,
@@ -78,10 +72,10 @@
 @layer components {
   .type-page-title {
     font-family: var(--font-heading);
-    font-size: var(--text-xl);
-    font-weight: var(--font-semibold);
+    font-size: 1.5rem;
+    font-weight: var(--font-bold);
     line-height: var(--line-height-tight);
-    letter-spacing: var(--letter-spacing-tight);
+    letter-spacing: -0.025em;
     color: var(--ink-primary);
   }
 
@@ -91,30 +85,71 @@
     }
   }
 
+  @media (min-width: 1024px) {
+    .type-page-title {
+      font-size: 1.875rem;
+    }
+  }
+
   .type-section-heading {
     font-family: var(--font-heading);
-    font-size: var(--text-md);
-    font-weight: var(--font-semibold);
+    font-size: 1.25rem;
+    font-weight: 650;
     line-height: var(--line-height-tight);
-    letter-spacing: -0.015em;
+    letter-spacing: -0.02em;
     color: var(--ink-primary);
   }
 
+  @media (min-width: 640px) {
+    .type-section-heading {
+      font-size: var(--text-xl);
+    }
+  }
+
   .type-card-title {
-    font-family: var(--font-heading);
-    font-size: var(--text-base);
-    font-weight: var(--font-medium);
-    line-height: var(--line-height-tight);
+    font-family: var(--font-primary);
+    font-size: 0.9375rem;
+    font-weight: var(--font-semibold);
+    line-height: 1.35;
     letter-spacing: -0.01em;
     color: var(--ink-primary);
+  }
+
+  @media (min-width: 640px) {
+    .type-card-title {
+      font-size: var(--text-md);
+    }
+  }
+
+  .type-body {
+    font-family: var(--font-primary);
+    font-size: var(--text-base);
+    font-weight: var(--font-regular);
+    line-height: var(--line-height-normal);
+  }
+
+  .type-secondary {
+    font-family: var(--font-primary);
+    font-size: var(--text-sm);
+    font-weight: var(--font-regular);
+    line-height: 1.45;
+    color: var(--ink-secondary);
+  }
+
+  .type-label {
+    font-family: var(--font-primary);
+    font-size: var(--text-xs);
+    font-weight: var(--font-semibold);
+    letter-spacing: 0.01em;
+    color: var(--ink-secondary);
   }
 
   .type-metric {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
-    font-weight: var(--font-semibold);
-    letter-spacing: -0.025em;
-    line-height: 1.15;
+    font-weight: var(--font-medium);
+    letter-spacing: -0.02em;
+    line-height: 1.2;
   }
 }
 

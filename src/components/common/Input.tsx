@@ -17,7 +17,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         {label && (
           <label
             htmlFor={inputId}
-            className="block text-xs font-semibold uppercase tracking-wide text-ink-secondary"
+            className="block text-xs font-semibold text-ink-secondary"
           >
             {label}
             {props.required && <span className="text-status-danger ml-0.5">*</span>}

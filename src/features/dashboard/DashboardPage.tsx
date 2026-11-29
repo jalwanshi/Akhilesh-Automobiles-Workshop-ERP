@@ -149,10 +149,10 @@ export function DashboardPage() {
         <div className="relative z-10 p-5 sm:p-6 lg:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1.5 max-w-xl">
             <p className="text-xs font-medium text-neutral-400">Welcome back,</p>
-            <h1 className="font-heading text-2xl sm:text-[28px] font-semibold tracking-[-0.025em] text-white">
+            <h1 className="font-heading text-2xl sm:text-[28px] lg:text-[32px] font-bold tracking-[-0.025em] text-white">
               {BUSINESS_INFO.owner}
             </h1>
-            <p className="text-[13px] text-neutral-400 leading-relaxed">
+            <p className="text-[13px] sm:text-sm text-neutral-400 font-normal leading-relaxed">
               {t('dashboard.subtitle')}
             </p>
             <div className="pt-1.5">

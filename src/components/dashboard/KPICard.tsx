@@ -14,9 +14,9 @@ export function KPICard({ label, value, icon, tone = 'default', hint }: KPICardP
   return (
     <Card className="flex items-start justify-between gap-3">
       <div className="min-w-0">
-        <p className="text-xs font-medium text-ink-muted truncate">{label}</p>
-        <p className="text-xl sm:text-2xl font-bold text-ink-primary tabular-nums mt-1">{value}</p>
-        {hint && <p className="text-xs text-ink-muted mt-1">{hint}</p>}
+        <p className="text-xs font-semibold text-ink-muted truncate">{label}</p>
+        <p className="type-metric text-lg sm:text-xl text-ink-primary mt-1">{value}</p>
+        {hint && <p className="text-xs text-ink-muted font-normal mt-1">{hint}</p>}
       </div>
       <div
         className={cn(

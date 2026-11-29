@@ -54,7 +54,7 @@ export function ResponsiveTable<T>({
                 <th
                   key={col.key}
                   className={cn(
-                    'px-4 py-2.5 text-[11px] font-medium uppercase tracking-[0.04em] text-ink-muted',
+                    'px-4 py-2.5 font-sans text-xs font-semibold tracking-[0.02em] text-ink-muted',
                     col.align === 'right' && 'text-right',
                     col.align === 'center' && 'text-center',
                   )}
@@ -64,7 +64,7 @@ export function ResponsiveTable<T>({
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-border-subtle text-[13px] leading-snug">
+          <tbody className="divide-y divide-border-subtle text-[13.5px] font-[450] leading-snug">
             {data.map((row) => (
               <tr
                 key={keyExtractor(row)}
@@ -79,7 +79,7 @@ export function ResponsiveTable<T>({
                     key={col.key}
                     className={cn(
                       'px-4 py-3 text-ink-primary',
-                      col.align === 'right' && 'text-right font-mono tabular-nums text-[12.5px]',
+                      col.align === 'right' && 'text-right font-mono tabular-nums font-medium text-[13px]',
                       col.align === 'center' && 'text-center',
                     )}
                   >

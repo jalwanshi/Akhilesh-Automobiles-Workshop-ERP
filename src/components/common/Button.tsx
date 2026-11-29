@@ -17,17 +17,17 @@ const variantClasses: Record<ButtonVariant, string> = {
   primary:
     'bg-brand-yellow text-brand-black hover:bg-brand-yellow-hover font-semibold shadow-sm border border-brand-yellow/80',
   secondary:
-    'bg-brand-black text-brand-white hover:bg-brand-charcoal dark:bg-surface-elevated dark:hover:bg-surface-muted font-medium border border-transparent dark:border-border-subtle',
+    'bg-brand-black text-brand-white hover:bg-brand-charcoal dark:bg-surface-elevated dark:hover:bg-surface-muted font-semibold border border-transparent dark:border-border-subtle',
   outline:
-    'bg-surface-card text-ink-primary border border-border-subtle hover:bg-surface-muted hover:border-border-strong font-medium',
+    'bg-surface-card text-ink-primary border border-border-subtle hover:bg-surface-muted hover:border-border-strong font-semibold',
   ghost:
-    'bg-transparent text-ink-secondary hover:bg-surface-muted hover:text-ink-primary font-medium border border-transparent',
+    'bg-transparent text-ink-secondary hover:bg-surface-muted hover:text-ink-primary font-semibold border border-transparent',
   danger:
     'bg-status-danger text-white hover:opacity-90 font-semibold border border-transparent shadow-sm',
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
-  sm: 'h-8 px-3 text-xs rounded-control gap-1.5',
+  sm: 'h-8 px-3 text-[13px] rounded-control gap-1.5',
   md: 'h-10 px-4 text-sm rounded-control gap-2',
   lg: 'h-11 px-5 text-sm rounded-control gap-2',
 };

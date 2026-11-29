@@ -55,10 +55,10 @@ export function Modal({
       >
         <div className="flex items-start justify-between gap-3 px-4 sm:px-5 py-3.5 sm:py-4 border-b border-border-subtle shrink-0">
           <div className="min-w-0">
-            <h2 id="modal-title" className="text-base font-semibold tracking-tight text-ink-primary truncate">
+            <h2 id="modal-title" className="font-heading text-base sm:text-lg font-bold tracking-tight text-ink-primary truncate">
               {title}
             </h2>
-            {description && <p className="text-xs text-ink-muted mt-0.5">{description}</p>}
+            {description && <p className="text-xs sm:text-[13px] text-ink-muted font-normal mt-0.5">{description}</p>}
           </div>
           <button
             type="button"
