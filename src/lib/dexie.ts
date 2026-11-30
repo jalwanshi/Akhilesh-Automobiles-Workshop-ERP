@@ -2,7 +2,14 @@ import Dexie, { type Table } from 'dexie';
 import type { Bike, Customer } from '@/types/customer';
 import type { WashingPackage, WorkshopService } from '@/types/service';
 import type { JobCard } from '@/types/jobCard';
-import type { InventoryCategory, Product, StockMovement } from '@/types/inventory';
+import type {
+  InventoryBatch,
+  InventoryCategory,
+  Product,
+  ProductIdentifier,
+  StockAuditSession,
+  StockMovement,
+} from '@/types/inventory';
 import type { Supplier } from '@/types/supplier';
 import type { ErpNotification } from '@/types/notification';
 import type { Invoice } from '@/types/billing';
@@ -62,14 +69,17 @@ class WorkshopDatabase extends Dexie {
   payments!: Table<PaymentRecord, string>;
   expenses!: Table<ExpenseRecord, string>;
   products!: Table<Product, string>;
+  productIdentifiers!: Table<ProductIdentifier, string>;
   categories!: Table<InventoryCategory, string>;
   stockMovements!: Table<StockMovement, string>;
+  inventoryBatches!: Table<InventoryBatch, string>;
+  stockAudits!: Table<StockAuditSession, string>;
   suppliers!: Table<Supplier, string>;
   notifications!: Table<ErpNotification, string>;
 
   constructor() {
     super('AkhileshAutomobilesERP');
-    this.version(8).stores({
+    this.version(9).stores({
       syncOutbox: 'operationId, entityType, documentId, status, createdAt',
       syncConflicts: 'id, collection, documentId, resolved, detectedAt',
       localMeta: 'key',
@@ -81,9 +91,12 @@ class WorkshopDatabase extends Dexie {
       invoices: 'id, invoiceNumber, jobCardId, customerId, paymentStatus, createdAt',
       payments: 'id, receiptNumber, invoiceId, customerId, paidAt',
       expenses: 'id, category, expenseDate, mode',
-      products: 'id, sku, barcode, name, category, isDeleted',
+      products: 'id, sku, partNumber, barcode, name, category, status, isDeleted',
+      productIdentifiers: 'id, productId, type, normalizedValue',
       categories: 'id, normalizedName, isArchived',
-      stockMovements: 'id, productId, type, referenceId, createdAt',
+      stockMovements: 'id, productId, type, referenceId, batchId, createdAt',
+      inventoryBatches: 'id, productId, batchNumber, expiryDate, createdAt',
+      stockAudits: 'id, auditNumber, status, createdAt',
       suppliers: 'id, name, mobile, isDeleted',
       notifications: 'id, type, read, createdAt',
     });

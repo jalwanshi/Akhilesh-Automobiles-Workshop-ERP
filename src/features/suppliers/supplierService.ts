@@ -213,17 +213,22 @@ export async function createPurchase(input: {
       if (!pSnap.exists()) throw new Error(`Product "${item.productName}" not found.`);
       const prod = pSnap.data() as Product;
 
+      const factor = item.conversionFactor && item.conversionFactor > 0 ? item.conversionFactor : 1;
+      const baseQty = item.baseQuantity && item.baseQuantity > 0 ? item.baseQuantity : item.quantity * factor;
+      const baseRatePaise = Math.round(item.purchaseRatePaise / factor);
+
       const newAvgCost = calculateWeightedAverageCostPaise(
         prod.currentStock,
         prod.purchasePricePaise,
-        item.quantity,
-        item.purchaseRatePaise,
+        baseQty,
+        baseRatePaise,
       );
 
+      const nextStock = prod.currentStock + baseQty;
       tx.update(doc(firestoreDb!, 'products', prod.id), {
-        currentStock: prod.currentStock + item.quantity,
+        currentStock: nextStock,
         purchasePricePaise: newAvgCost,
-        lastPurchasePricePaise: item.purchaseRatePaise,
+        lastPurchasePricePaise: baseRatePaise,
         supplierId: supplier.id,
         updatedAt: now,
         _version: prod._version + 1,
@@ -234,11 +239,22 @@ export async function createPurchase(input: {
         id: movId,
         productId: prod.id,
         productName: prod.name,
+        sku: prod.sku,
         type: 'Purchase',
-        quantityDelta: item.quantity,
-        unitCostPaise: item.purchaseRatePaise,
+        quantityDelta: baseQty,
+        unitName: item.unitName || prod.unit,
+        originalQuantity: item.quantity,
+        conversionFactorSnapshot: factor,
+        previousStock: prod.currentStock,
+        newStock: nextStock,
+        unitCostPaise: baseRatePaise,
+        totalCostPaise: Math.round(baseQty * baseRatePaise),
+        referenceType: 'Purchase',
         referenceId: input.idempotencyKey,
+        referenceNumber: purchaseNumber,
         reason: `Purchase ${purchaseNumber} (Bill: ${input.invoiceNumber.trim().toUpperCase()})`,
+        createdBy: 'Owner',
+        idempotencyKey: movId,
         createdAt: now,
       };
       tx.set(doc(firestoreDb!, 'stockMovements', movId), movement);

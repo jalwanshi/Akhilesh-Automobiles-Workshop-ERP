@@ -44,6 +44,18 @@ service cloud.firestore {
       allow read, write: if isAuthenticatedOwner();
     }
 
+    match /productIdentifiers/{id} {
+      allow read, write: if isAuthenticatedOwner();
+    }
+
+    match /inventoryBatches/{id} {
+      allow read, write: if isAuthenticatedOwner();
+    }
+
+    match /stockAudits/{id} {
+      allow read, write: if isAuthenticatedOwner();
+    }
+
     match /categories/{id} {
       allow read, write: if isAuthenticatedOwner();
     }

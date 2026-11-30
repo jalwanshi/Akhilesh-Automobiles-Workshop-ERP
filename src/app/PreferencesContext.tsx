@@ -51,6 +51,7 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
   }, [language]);
 
   const setTheme = useCallback((_mode: ThemeMode) => {
+    void _mode;
     document.documentElement.classList.add('dark');
   }, []);
   const toggleTheme = useCallback(() => {

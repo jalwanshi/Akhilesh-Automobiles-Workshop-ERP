@@ -4,6 +4,10 @@ import { formatINR } from '@/utils/format';
 import type { Product } from '@/types/inventory';
 import type { PurchaseLineItem, Supplier, SupplierPaymentMethod } from '@/types/supplier';
 import { listProducts } from '@/features/inventory/inventoryService';
+import {
+  convertToBaseUnits,
+  getAvailableUnits,
+} from '@/features/inventory/packagingEngine';
 import { ProductFormModal } from '@/features/inventory/ProductFormModal';
 import { createPurchase } from '@/features/suppliers/supplierService';
 import { Modal } from '@/components/common/Modal';
@@ -41,6 +45,7 @@ export function PurchaseFormModal({
 
   // Line addition state
   const [selectedProductId, setSelectedProductId] = useState('');
+  const [selectedUnit, setSelectedUnit] = useState('');
   const [qty, setQty] = useState('1');
   const [rateRupees, setRateRupees] = useState('');
   const [newProdModalOpen, setNewProdModalOpen] = useState(false);
@@ -68,7 +73,9 @@ export function PurchaseFormModal({
     const prod = products.find((p) => p.id === selectedProductId);
     if (!prod) return;
     const q = Math.max(0.01, Number(qty) || 0);
-    const ratePaise = Math.round((Number(rateRupees) || prod.purchasePricePaise / 100) * 100);
+    const unitToUse = selectedUnit || prod.unit;
+    const converted = convertToBaseUnits(q, unitToUse, prod);
+    const ratePaise = Math.round((Number(rateRupees) || (prod.purchasePricePaise * converted.conversionFactor) / 100) * 100);
     setItems((prev) => [
       ...prev,
       {
@@ -76,11 +83,15 @@ export function PurchaseFormModal({
         productName: prod.name,
         sku: prod.sku,
         quantity: q,
+        unitName: converted.resolvedUnitName,
+        conversionFactor: converted.conversionFactor,
+        baseQuantity: converted.baseQuantity,
         purchaseRatePaise: ratePaise,
         lineTotalPaise: Math.round(q * ratePaise),
       },
     ]);
     setSelectedProductId('');
+    setSelectedUnit('');
     setQty('1');
     setRateRupees('');
   };
@@ -190,7 +201,7 @@ export function PurchaseFormModal({
               </Button>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 items-end">
+            <div className="grid grid-cols-1 sm:grid-cols-5 gap-2 items-end">
               <div className="sm:col-span-2">
                 <Select
                   label="Product"
@@ -200,14 +211,47 @@ export function PurchaseFormModal({
                     const pid = e.target.value;
                     setSelectedProductId(pid);
                     const p = products.find((x) => x.id === pid);
-                    if (p) setRateRupees(String(p.purchasePricePaise / 100));
+                    if (p) {
+                      const defPkg = p.packagingUnits?.find((u) => u.isDefaultPurchase);
+                      const unitName = defPkg?.unitName ?? p.unit;
+                      const factor = defPkg?.conversionToBase ?? 1;
+                      setSelectedUnit(unitName);
+                      setRateRupees(String((p.purchasePricePaise * factor) / 100));
+                    }
                   }}
                   options={products.map((p) => ({
                     value: p.id,
-                    label: `${p.name} (${p.sku} • Stock: ${p.currentStock})`,
+                    label: `${p.name} (${p.sku} • Stock: ${p.currentStock} ${p.unit})`,
                   }))}
                 />
               </div>
+              <Select
+                label="Unit"
+                value={selectedUnit}
+                onChange={(e) => {
+                  const uName = e.target.value;
+                  setSelectedUnit(uName);
+                  const p = products.find((x) => x.id === selectedProductId);
+                  if (p) {
+                    const u = getAvailableUnits(p).find((x) => x.unitName === uName);
+                    setRateRupees(String((p.purchasePricePaise * (u?.conversionToBase ?? 1)) / 100));
+                  }
+                }}
+                options={
+                  selectedProductId
+                    ? getAvailableUnits(
+                        products.find((x) => x.id === selectedProductId)!,
+                      ).map((u) => ({
+                        value: u.unitName,
+                        label:
+                          u.conversionToBase > 1
+                            ? `${u.unitName} (${u.conversionToBase} ${products.find((x) => x.id === selectedProductId)?.unit})`
+                            : u.unitName,
+                      }))
+                    : [{ value: 'Piece', label: 'Piece' }]
+                }
+                disabled={!selectedProductId}
+              />
               <Input
                 label="Quantity"
                 type="number"
@@ -218,7 +262,7 @@ export function PurchaseFormModal({
               />
               <div className="flex gap-2">
                 <Input
-                  label="Purchase Rate (₹)"
+                  label="Rate (₹)"
                   type="number"
                   step="0.01"
                   min="0"

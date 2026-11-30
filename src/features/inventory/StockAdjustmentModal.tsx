@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import type { Product, StockMovementType } from '@/types/inventory';
 import { adjustStock } from './inventoryService';
+import { convertToBaseUnits, getAvailableUnits } from './packagingEngine';
 import { Modal } from '@/components/common/Modal';
 import { Input } from '@/components/common/Input';
 import { Select, Textarea } from '@/components/common/FormControls';
@@ -15,6 +16,17 @@ export interface StockAdjustmentModalProps {
   onAdjusted: () => void;
 }
 
+type AdjustType = Extract<
+  StockMovementType,
+  | 'OpeningStock'
+  | 'ManualIncrease'
+  | 'ManualDecrease'
+  | 'DamagedExpired'
+  | 'StockTransfer'
+  | 'PurchaseReturn'
+  | 'SalesReturn'
+>;
+
 export function StockAdjustmentModal({
   isOpen,
   onClose,
@@ -22,22 +34,49 @@ export function StockAdjustmentModal({
   onAdjusted,
 }: StockAdjustmentModalProps) {
   const { showToast } = useToast();
-  const [type, setType] = useState<'ManualIncrease' | 'ManualDecrease' | 'DamagedExpired'>(
-    'ManualIncrease',
-  );
+  const [type, setType] = useState<AdjustType>('ManualIncrease');
+  const [unitName, setUnitName] = useState('');
   const [quantity, setQuantity] = useState('1');
   const [reason, setReason] = useState('');
+  const [referenceNumber, setReferenceNumber] = useState('');
+  const [notes, setNotes] = useState('');
   const [confirmed, setConfirmed] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  useEffect(() => {
+    if (!isOpen || !product) return;
+    setUnitName(product.unit);
+    setQuantity('1');
+    setReason('');
+    setReferenceNumber('');
+    setNotes('');
+    setConfirmed(false);
+  }, [isOpen, product]);
+
   if (!product) return null;
 
+  const availableUnits = getAvailableUnits(product);
   const qtyNum = Math.max(0, Number(quantity) || 0);
-  const delta = type === 'ManualIncrease' ? qtyNum : -qtyNum;
+  let baseQty = qtyNum;
+  let convError: string | null = null;
+  if (qtyNum > 0) {
+    try {
+      baseQty = convertToBaseUnits(qtyNum, unitName || product.unit, product).baseQuantity;
+    } catch (e: unknown) {
+      convError = e instanceof Error ? e.message : 'Invalid unit quantity';
+    }
+  }
+  const isInward =
+    type === 'ManualIncrease' || type === 'OpeningStock' || type === 'SalesReturn';
+  const delta = isInward ? baseQty : -baseQty;
   const nextStock = product.currentStock + delta;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (convError) {
+      showToast(convError, 'warning');
+      return;
+    }
     if (!confirmed) {
       showToast('Please confirm this stock adjustment first.', 'warning');
       return;
@@ -46,17 +85,14 @@ export function StockAdjustmentModal({
     try {
       await adjustStock({
         product,
-        type: type as Extract<
-          StockMovementType,
-          'ManualIncrease' | 'ManualDecrease' | 'DamagedExpired'
-        >,
+        type,
         quantity: qtyNum,
+        unitName: unitName || product.unit,
         reason,
+        referenceNumber,
+        notes,
       });
       showToast(`Stock adjusted for ${product.name}.`, 'success');
-      setReason('');
-      setQuantity('1');
-      setConfirmed(false);
       onAdjusted();
       onClose();
     } catch (err: unknown) {
@@ -71,7 +107,7 @@ export function StockAdjustmentModal({
       isOpen={isOpen}
       onClose={onClose}
       title={`Adjust Stock — ${product.name}`}
-      description="Every adjustment writes an immutable entry in Stock Movements."
+      description="Every adjustment converts into base units and writes an immutable entry in Stock Ledger."
       size="md"
       footer={
         <>
@@ -82,7 +118,7 @@ export function StockAdjustmentModal({
             type="submit"
             form="stock-adjust-form"
             isLoading={isSubmitting}
-            disabled={!confirmed || qtyNum <= 0 || !reason.trim()}
+            disabled={!confirmed || qtyNum <= 0 || !reason.trim() || Boolean(convError)}
           >
             Confirm Adjustment
           </Button>
@@ -93,13 +129,21 @@ export function StockAdjustmentModal({
         <div className="p-3.5 rounded-xl bg-surface-canvas border border-border-subtle flex items-center justify-between text-xs">
           <div>
             <span className="text-ink-muted block">Current Stock</span>
-            <span className="text-base font-bold tabular-nums text-ink-primary">
+            <span className="text-base font-mono font-bold tabular-nums text-ink-primary">
               {product.currentStock} {product.unit}
             </span>
           </div>
           <div className="text-right">
             <span className="text-ink-muted block">Updated Stock Preview</span>
-            <Badge variant={nextStock < 0 ? 'danger' : nextStock <= product.minStockLevel ? 'warning' : 'success'}>
+            <Badge
+              variant={
+                nextStock < 0
+                  ? 'danger'
+                  : nextStock <= product.minStockLevel
+                    ? 'warning'
+                    : 'success'
+              }
+            >
               {nextStock} {product.unit}
             </Badge>
           </div>
@@ -108,24 +152,55 @@ export function StockAdjustmentModal({
         <Select
           label="Adjustment Type"
           value={type}
-          onChange={(e) =>
-            setType(e.target.value as 'ManualIncrease' | 'ManualDecrease' | 'DamagedExpired')
-          }
+          onChange={(e) => setType(e.target.value as AdjustType)}
           options={[
-            { value: 'ManualIncrease', label: 'Manual Increase (+)' },
-            { value: 'ManualDecrease', label: 'Manual Decrease (-)' },
+            { value: 'ManualIncrease', label: 'Manual Increase / Found Stock (+)' },
+            { value: 'OpeningStock', label: 'Opening Stock (+)' },
+            { value: 'SalesReturn', label: 'Sales Return (+)' },
+            { value: 'ManualDecrease', label: 'Manual Decrease / Missing (-)' },
             { value: 'DamagedExpired', label: 'Damaged / Expired (-)' },
+            { value: 'PurchaseReturn', label: 'Purchase Return (-)' },
+            { value: 'StockTransfer', label: 'Stock Transfer Out (-)' },
           ]}
         />
 
+        <div className="grid grid-cols-2 gap-3">
+          <Input
+            label="Quantity"
+            type="number"
+            min="0.01"
+            step={product.allowFractionalStock ? '0.01' : '1'}
+            value={quantity}
+            onChange={(e) => setQuantity(e.target.value)}
+            required
+          />
+          <Select
+            label="Unit"
+            value={unitName}
+            onChange={(e) => setUnitName(e.target.value)}
+            options={availableUnits.map((u) => ({
+              value: u.unitName,
+              label:
+                u.conversionToBase > 1
+                  ? `${u.unitName} (${u.conversionToBase} ${product.unit})`
+                  : u.unitName,
+            }))}
+          />
+        </div>
+
+        {unitName && unitName !== product.unit && !convError && (
+          <p className="text-xs text-brand-yellow font-mono">
+            Converts to: {isInward ? '+' : '-'}
+            {baseQty} {product.unit}
+          </p>
+        )}
+        {convError && <p className="text-xs text-status-danger">{convError}</p>}
+
         <Input
-          label="Quantity"
-          type="number"
-          min="1"
-          step="1"
-          value={quantity}
-          onChange={(e) => setQuantity(e.target.value)}
-          required
+          label="Reference # (Optional)"
+          placeholder="e.g. ADJ-001, Transfer Challan..."
+          value={referenceNumber}
+          onChange={(e) => setReferenceNumber(e.target.value)}
         />
 
         <Textarea
@@ -136,16 +211,22 @@ export function StockAdjustmentModal({
           required
         />
 
+        <Input
+          label="Notes (Optional)"
+          placeholder="Additional remarks..."
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+        />
+
         <label className="flex items-start gap-2.5 text-xs text-ink-secondary cursor-pointer select-none pt-1">
           <input
             type="checkbox"
             checked={confirmed}
             onChange={(e) => setConfirmed(e.target.checked)}
-            className="w-4 h-4 mt-0.5 rounded accent-brand-yellow"
+            className="mt-0.5 rounded border-border-strong accent-brand-yellow"
           />
           <span>
-            I confirm updating <strong>{product.name}</strong> from{' '}
-            <strong>{product.currentStock}</strong> to <strong>{nextStock}</strong> {product.unit}.
+            I confirm this immutable stock ledger entry for <strong>{product.name}</strong>.
           </span>
         </label>
       </form>

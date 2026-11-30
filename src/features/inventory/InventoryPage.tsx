@@ -1,24 +1,35 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  AlertTriangle,
   ArrowUpDown,
+  BarChart3,
   Boxes,
-  CheckCircle2,
+  CalendarClock,
+  ClipboardCheck,
   Download,
   FolderCog,
-  IndianRupee,
-  Layers,
-  PackageX,
+  History,
+  LayoutDashboard,
   Pencil,
   Plus,
+  QrCode,
   RotateCcw,
   Search,
+  Settings,
+  ShoppingBag,
   Trash2,
+  TrendingDown,
   Upload,
 } from 'lucide-react';
 import { formatDateIN, formatINR, formatTime12h } from '@/utils/format';
 import { cn } from '@/utils/cn';
-import type { InventoryCategory, Product, StockMovement } from '@/types/inventory';
+import type {
+  InventoryBatch,
+  InventoryCategory,
+  InventorySettings,
+  Product,
+  StockAuditSession,
+  StockMovement,
+} from '@/types/inventory';
 import {
   confirmExcelImport,
   exportInventoryToCsv,
@@ -31,6 +42,16 @@ import {
   type ExcelPreviewRow,
 } from './inventoryService';
 import { listCategories } from './categoryService';
+import { runInventoryMigrationIfNeeded } from './inventoryMigration';
+import {
+  DEFAULT_INVENTORY_SETTINGS,
+  loadInventorySettings,
+} from './inventorySettingsService';
+import {
+  listInventoryBatches,
+  listStockAudits,
+} from './inventoryBatchAndAuditService';
+import { formatMultiUnitBreakdown } from './packagingEngine';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Button } from '@/components/common/Button';
 import { Input } from '@/components/common/Input';
@@ -44,6 +65,17 @@ import { StockAdjustmentModal } from './StockAdjustmentModal';
 import { CategoriesModal } from './CategoriesModal';
 import { ProductDetailDrawer } from './ProductDetailDrawer';
 import { ScanStockInModal } from './ScanStockInModal';
+import { PosCounterSaleModal } from './PosCounterSaleModal';
+import { BarcodeScannerModal } from './scanner/BarcodeScannerModal';
+import {
+  BatchesExpiryPanel,
+  InventoryOverviewPanel,
+  InventorySettingsPanel,
+  InventoryValuationReportsPanel,
+  LowStockReorderPanel,
+  StockAuditsPanel,
+  type InventoryTabKey,
+} from './InventorySubPanels';
 
 type StockStatusFilter = 'all' | 'inStock' | 'lowStock' | 'outOfStock' | 'negative' | 'recycleBin';
 type SortKey = 'name' | 'stock' | 'purchase' | 'selling';
@@ -56,9 +88,12 @@ export function InventoryPage() {
   const [deletedProducts, setDeletedProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<InventoryCategory[]>([]);
   const [movements, setMovements] = useState<StockMovement[]>([]);
+  const [batches, setBatches] = useState<InventoryBatch[]>([]);
+  const [audits, setAudits] = useState<StockAuditSession[]>([]);
+  const [settings, setSettings] = useState<InventorySettings>(DEFAULT_INVENTORY_SETTINGS);
   const [isLoading, setIsLoading] = useState(true);
 
-  const [activeTab, setActiveTab] = useState<'products' | 'movements'>('products');
+  const [activeTab, setActiveTab] = useState<InventoryTabKey>('overview');
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState<StockStatusFilter>('all');
@@ -81,6 +116,8 @@ export function InventoryPage() {
   const [categoriesOpen, setCategoriesOpen] = useState(false);
   const [scanStockOpen, setScanStockOpen] = useState(false);
   const [scanStockProduct, setScanStockProduct] = useState<Product | null>(null);
+  const [posSaleOpen, setPosSaleOpen] = useState(false);
+  const [scannerOpen, setScannerOpen] = useState(false);
 
   // Excel Preview
   const [excelPreview, setExcelPreview] = useState<ExcelPreviewRow[] | null>(null);
@@ -89,16 +126,24 @@ export function InventoryPage() {
   const loadData = useCallback(async () => {
     setIsLoading(true);
     try {
-      const [prods, delProds, cats, movs] = await Promise.all([
-        listProducts(),
-        listDeletedProducts(),
-        listCategories(true),
-        listStockMovements(),
-      ]);
+      const [prods, delProds, cats, movs, batchList, auditList, loadedSettings] =
+        await Promise.all([
+          listProducts(),
+          listDeletedProducts(),
+          listCategories(true),
+          listStockMovements(),
+          listInventoryBatches(),
+          listStockAudits(),
+          loadInventorySettings(),
+        ]);
+      await runInventoryMigrationIfNeeded(prods);
       setProducts(prods);
       setDeletedProducts(delProds);
       setCategories(cats);
       setMovements(movs);
+      setBatches(batchList);
+      setAudits(auditList);
+      setSettings(loadedSettings);
     } finally {
       setIsLoading(false);
     }
@@ -107,34 +152,6 @@ export function InventoryPage() {
   useEffect(() => {
     void loadData();
   }, [loadData]);
-
-  // Metrics
-  const stats = useMemo(() => {
-    const totalProducts = products.length;
-    const totalActiveStock = products.reduce(
-      (sum, p) => sum + (p.currentStock > 0 ? p.currentStock : 0),
-      0,
-    );
-    const totalValuationPaise = products.reduce(
-      (sum, p) => sum + (p.currentStock > 0 ? p.currentStock * p.purchasePricePaise : 0),
-      0,
-    );
-    const lowStock = products.filter(
-      (p) => p.currentStock > 0 && p.currentStock <= p.minStockLevel,
-    ).length;
-    const outOfStock = products.filter((p) => p.currentStock === 0).length;
-    const negativeStock = products.filter((p) => p.currentStock < 0).length;
-    const activeCategories = categories.filter((c) => !c.isArchived).length;
-    return {
-      totalProducts,
-      totalActiveStock,
-      totalValuationPaise,
-      lowStock,
-      outOfStock,
-      negativeStock,
-      activeCategories,
-    };
-  }, [products, categories]);
 
   const productById = useMemo(() => {
     const map = new Map<string, Product>();
@@ -158,7 +175,11 @@ export function InventoryPage() {
         p.name.toLowerCase().includes(q) ||
         p.sku.toLowerCase().includes(q) ||
         p.brand.toLowerCase().includes(q) ||
-        (p.barcode?.toLowerCase().includes(q) ?? false)
+        (p.barcode?.toLowerCase().includes(q) ?? false) ||
+        (p.partNumber?.toLowerCase().includes(q) ?? false) ||
+        (p.oemPartNumber?.toLowerCase().includes(q) ?? false) ||
+        (p.qrCode?.toLowerCase().includes(q) ?? false) ||
+        (p.additionalBarcodes?.some((b) => b.toLowerCase().includes(q)) ?? false)
       );
     });
 
@@ -218,42 +239,42 @@ export function InventoryPage() {
     return <Badge variant="success">In Stock</Badge>;
   };
 
+  const exportLedgerCsv = () => {
+    const header = 'Date,Product,Type,Change,Prev,New,Reason\n';
+    const body = filteredMovements
+      .map(
+        (m) =>
+          `"${m.createdAt}","${(m.productName ?? m.productId).replace(/"/g, '""')}",${m.type},${m.quantityDelta},${m.previousStock ?? ''},${m.newStock ?? ''},"${m.reason.replace(/"/g, '""')}"`,
+      )
+      .join('\n');
+    const blob = new Blob([header + body], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `stock-ledger-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const navTabs: Array<{ key: InventoryTabKey; label: string; icon: React.ComponentType<{ className?: string }> }> = [
+    { key: 'overview', label: 'Overview', icon: LayoutDashboard },
+    { key: 'catalogue', label: `Catalogue (${products.length})`, icon: Boxes },
+    { key: 'ledger', label: `Stock Ledger (${movements.length})`, icon: History },
+    { key: 'reorder', label: 'Low Stock & Reorder', icon: TrendingDown },
+    { key: 'batches', label: 'Batches & Expiry', icon: CalendarClock },
+    { key: 'audits', label: 'Stock Audit', icon: ClipboardCheck },
+    { key: 'reports', label: 'Valuation & Reports', icon: BarChart3 },
+    { key: 'settings', label: 'Settings', icon: Settings },
+  ];
+
   return (
     <div className="space-y-5">
       <PageHeader
         title="Inventory Control"
-        subtitle="Spare parts, dynamic categories, stock management, and immutable stock ledger."
+        subtitle="Multi-unit spare parts, barcode/QR identifiers, live stock ledger, batch tracking, and physical audits."
       />
 
-      {/* Top 7 Overview Statistics */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-3">
-        {[
-          { label: 'Total Products', value: String(stats.totalProducts), icon: Boxes, tone: 'bg-surface-muted text-ink-primary' },
-          { label: 'Active Stock', value: String(stats.totalActiveStock), icon: Layers, tone: 'bg-status-info-bg text-status-info' },
-          { label: 'Valuation', value: formatINR(stats.totalValuationPaise), icon: IndianRupee, tone: 'bg-brand-yellow-soft text-brand-yellow' },
-          { label: 'Low Stock', value: String(stats.lowStock), icon: AlertTriangle, tone: stats.lowStock > 0 ? 'bg-status-warning-bg text-status-warning' : 'bg-surface-muted text-ink-muted' },
-          { label: 'Out of Stock', value: String(stats.outOfStock), icon: PackageX, tone: stats.outOfStock > 0 ? 'bg-status-danger-bg text-status-danger' : 'bg-surface-muted text-ink-muted' },
-          { label: 'Negative Alerts', value: String(stats.negativeStock), icon: AlertTriangle, tone: stats.negativeStock > 0 ? 'bg-status-danger-bg text-status-danger' : 'bg-surface-muted text-ink-muted' },
-          { label: 'Categories', value: String(stats.activeCategories), icon: FolderCog, tone: 'bg-surface-muted text-ink-primary' },
-        ].map((item) => {
-          const Icon = item.icon;
-          return (
-            <Card key={item.label} padding="sm" className="flex items-center gap-2.5">
-              <span className={cn('w-8 h-8 rounded-lg flex items-center justify-center shrink-0', item.tone)}>
-                <Icon className="w-4 h-4" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-[10px] font-medium text-ink-muted truncate">{item.label}</p>
-                <p className="text-sm sm:text-base font-bold tabular-nums text-ink-primary truncate">
-                  {item.value}
-                </p>
-              </div>
-            </Card>
-          );
-        })}
-      </div>
-
-      {/* Prominent Quick Action Section */}
+      {/* Quick Action Bar */}
       <Card padding="sm" className="flex flex-wrap items-center gap-2">
         <Button
           size="sm"
@@ -275,7 +296,23 @@ export function InventoryPage() {
             setScanStockOpen(true);
           }}
         >
-          Add Stock
+          Stock Inward
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          leftIcon={<ShoppingBag className="w-4 h-4 text-status-success" />}
+          onClick={() => setPosSaleOpen(true)}
+        >
+          POS / Counter Sale
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          leftIcon={<QrCode className="w-4 h-4" />}
+          onClick={() => setScannerOpen(true)}
+        >
+          Scan Barcode / QR
         </Button>
         <Button
           size="sm"
@@ -283,7 +320,7 @@ export function InventoryPage() {
           leftIcon={<FolderCog className="w-4 h-4" />}
           onClick={() => setCategoriesOpen(true)}
         >
-          Manage Categories
+          Categories
         </Button>
         <Button
           size="sm"
@@ -310,40 +347,50 @@ export function InventoryPage() {
         </Button>
       </Card>
 
-      {/* Primary Tabs */}
-      <div className="flex items-center gap-1.5 p-1 rounded-xl bg-surface-card border border-border-subtle w-fit">
-        <button
-          type="button"
-          onClick={() => setActiveTab('products')}
-          className={cn(
-            'px-4 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer',
-            activeTab === 'products'
-              ? 'bg-brand-yellow text-brand-black shadow-sm'
-              : 'text-ink-secondary hover:text-ink-primary',
-          )}
-        >
-          Products ({products.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('movements')}
-          className={cn(
-            'px-4 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer',
-            activeTab === 'movements'
-              ? 'bg-brand-yellow text-brand-black shadow-sm'
-              : 'text-ink-secondary hover:text-ink-primary',
-          )}
-        >
-          Stock Movements ({movements.length})
-        </button>
+      {/* Navigation Tabs */}
+      <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-surface-card border border-border-subtle">
+        {navTabs.map((t) => {
+          const Icon = t.icon;
+          return (
+            <button
+              key={t.key}
+              type="button"
+              onClick={() => setActiveTab(t.key)}
+              className={cn(
+                'inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer',
+                activeTab === t.key
+                  ? 'bg-brand-yellow text-brand-black shadow-sm'
+                  : 'text-ink-secondary hover:text-ink-primary',
+              )}
+            >
+              <Icon className="w-3.5 h-3.5" />
+              {t.label}
+            </button>
+          );
+        })}
       </div>
 
-      {/* TAB 1: PRODUCTS */}
-      {activeTab === 'products' ? (
+      {/* TAB: OVERVIEW */}
+      {activeTab === 'overview' && (
+        <InventoryOverviewPanel
+          products={products}
+          movements={movements}
+          batches={batches}
+          onNavigateTab={setActiveTab}
+          onFilterCatalogue={(status) => {
+            setStatusFilter(status);
+            setActiveTab('catalogue');
+          }}
+          onViewProduct={(p) => setDetailProduct(p)}
+        />
+      )}
+
+      {/* TAB: CATALOGUE */}
+      {activeTab === 'catalogue' && (
         <div className="space-y-4">
           <Card padding="sm" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
             <Input
-              placeholder="Search name, SKU, barcode or brand..."
+              placeholder="Search name, SKU, part #, barcode or QR..."
               leftIcon={<Search className="w-4 h-4" />}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -426,172 +473,111 @@ export function InventoryPage() {
             )
           ) : filteredProducts.length === 0 ? (
             <EmptyState
-              title="No products found"
-              description="Add products manually or import from Excel."
-              action={
-                <Button
-                  leftIcon={<Plus className="w-4 h-4" />}
-                  onClick={() => {
-                    setEditingProduct(null);
-                    setPrefillBarcode(null);
-                    setProductModalOpen(true);
-                  }}
-                >
-                  Add Product
-                </Button>
-              }
+              title="No matching parts found"
+              description="Try adjusting your search or add a new spare part."
             />
           ) : (
-            <>
-              {/* Desktop Table */}
-              <div className="hidden lg:block overflow-x-auto border border-border-subtle rounded-card bg-surface-card shadow-card">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="border-b border-border-subtle bg-surface-muted/70 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-                      <th className="px-4 py-3">Product</th>
-                      <th className="px-3 py-3">SKU</th>
-                      <th className="px-3 py-3">Barcode</th>
-                      <th className="px-3 py-3">Category</th>
-                      <th className="px-3 py-3 text-right">Stock</th>
-                      <th className="px-3 py-3 text-right">Min</th>
-                      <th className="px-3 py-3 text-right">Purchase</th>
-                      <th className="px-3 py-3 text-right">Selling</th>
-                      <th className="px-3 py-3">Status</th>
-                      <th className="px-4 py-3 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border-subtle text-xs sm:text-sm">
-                    {filteredProducts.map((p) => (
-                      <tr
-                        key={p.id}
-                        onClick={() => setDetailProduct(p)}
-                        className="cursor-pointer hover:bg-brand-yellow-soft/35 transition-colors"
-                      >
-                        <td className="px-4 py-3">
-                          <p className="font-semibold text-ink-primary">{p.name}</p>
-                          <p className="text-xs text-ink-muted">{p.brand}</p>
-                        </td>
-                        <td className="px-3 py-3 font-mono text-xs text-ink-secondary">{p.sku}</td>
-                        <td className="px-3 py-3 font-mono text-xs text-ink-muted">
-                          {p.barcode ?? '—'}
-                        </td>
-                        <td className="px-3 py-3 text-xs text-ink-secondary">{p.category}</td>
-                        <td className="px-3 py-3 text-right font-bold tabular-nums">
-                          {p.currentStock} {p.unit}
-                        </td>
-                        <td className="px-3 py-3 text-right tabular-nums text-ink-muted">
-                          {p.minStockLevel}
-                        </td>
-                        <td className="px-3 py-3 text-right tabular-nums">
-                          {formatINR(p.purchasePricePaise)}
-                        </td>
-                        <td className="px-3 py-3 text-right font-semibold tabular-nums">
-                          {formatINR(p.sellingPricePaise)}
-                        </td>
-                        <td className="px-3 py-3">{renderStockBadge(p)}</td>
-                        <td
-                          className="px-4 py-3 text-right"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <div className="inline-flex items-center gap-1">
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              title="Adjust Stock"
-                              onClick={() => setAdjustTarget(p)}
-                            >
-                              <ArrowUpDown className="w-3.5 h-3.5" />
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              title="Edit"
-                              onClick={() => {
-                                setEditingProduct(p);
-                                setPrefillBarcode(null);
-                                setProductModalOpen(true);
-                              }}
-                            >
-                              <Pencil className="w-3.5 h-3.5" />
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              className="text-status-danger"
-                              title="Delete"
-                              onClick={() => setDeleteTarget(p)}
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </Button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-              {/* Mobile & Tablet Stacked Cards */}
-              <div className="lg:hidden grid grid-cols-1 md:grid-cols-2 gap-3">
-                {filteredProducts.map((p) => (
-                  <Card
-                    key={p.id}
-                    padding="sm"
-                    onClick={() => setDetailProduct(p)}
-                    className="space-y-2.5 cursor-pointer"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="font-bold text-sm text-ink-primary truncate">{p.name}</p>
-                        <p className="text-xs text-ink-muted truncate">
-                          {p.brand} • {p.category}
-                        </p>
-                      </div>
-                      {renderStockBadge(p)}
-                    </div>
-                    <div className="flex items-center justify-between text-xs pt-1">
-                      <span className="font-mono text-ink-muted">
-                        {p.sku} {p.barcode ? `• ${p.barcode}` : ''}
-                      </span>
-                      <span className="font-bold tabular-nums text-brand-yellow">
-                        {formatINR(p.sellingPricePaise)}
-                      </span>
-                    </div>
-                    <div
-                      className="pt-2 border-t border-border-subtle flex items-center justify-between gap-2"
-                      onClick={(e) => e.stopPropagation()}
+            <div className="overflow-x-auto border border-border-subtle rounded-card bg-surface-card shadow-card">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-border-subtle bg-surface-muted/70 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                    <th className="px-4 py-3">Product / Identifiers</th>
+                    <th className="px-3 py-3">Category</th>
+                    <th className="px-3 py-3 text-right">Stock & Packaging</th>
+                    <th className="px-3 py-3 text-right">Purchase</th>
+                    <th className="px-3 py-3 text-right">Selling / MRP</th>
+                    <th className="px-3 py-3">Status</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border-subtle text-sm">
+                  {filteredProducts.map((p) => (
+                    <tr
+                      key={p.id}
+                      onClick={() => setDetailProduct(p)}
+                      className="hover:bg-surface-muted/40 transition-colors cursor-pointer"
                     >
-                      <span className="text-xs font-semibold tabular-nums">
-                        Stock: {p.currentStock} {p.unit}
-                      </span>
-                      <div className="flex items-center gap-1.5">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => {
-                            setScanStockProduct(p);
-                            setScanStockOpen(true);
-                          }}
-                        >
-                          + Stock
-                        </Button>
-                        <Button size="sm" variant="outline" onClick={() => setAdjustTarget(p)}>
-                          Adjust
-                        </Button>
-                      </div>
-                    </div>
-                  </Card>
-                ))}
-              </div>
-            </>
+                      <td className="px-4 py-3">
+                        <p className="font-semibold text-ink-primary">{p.name}</p>
+                        <p className="text-[11px] font-mono text-ink-muted">
+                          {p.sku}
+                          {p.partNumber ? ` • Part ${p.partNumber}` : ''}
+                          {p.barcode ? ` • ${p.barcode}` : ''}
+                        </p>
+                      </td>
+                      <td className="px-3 py-3 text-xs text-ink-secondary">{p.category}</td>
+                      <td className="px-3 py-3 text-right font-mono">
+                        <p className="font-bold text-ink-primary">
+                          {p.currentStock} {p.unit}
+                        </p>
+                        {p.packagingUnits && p.packagingUnits.length > 0 && (
+                          <p className="text-[11px] text-ink-muted">
+                            {formatMultiUnitBreakdown(p.currentStock, p).join(' • ')}
+                          </p>
+                        )}
+                      </td>
+                      <td className="px-3 py-3 text-right font-mono tabular-nums text-ink-secondary">
+                        {formatINR(p.purchasePricePaise)}
+                      </td>
+                      <td className="px-3 py-3 text-right font-mono tabular-nums">
+                        <p className="font-semibold text-ink-primary">
+                          {formatINR(p.sellingPricePaise)}
+                        </p>
+                        {p.mrpPaise && p.mrpPaise !== p.sellingPricePaise && (
+                          <p className="text-[11px] text-ink-muted">MRP {formatINR(p.mrpPaise)}</p>
+                        )}
+                      </td>
+                      <td className="px-3 py-3">{renderStockBadge(p)}</td>
+                      <td
+                        className="px-4 py-3 text-right"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <div className="inline-flex items-center gap-1">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            aria-label="Adjust Stock"
+                            onClick={() => setAdjustTarget(p)}
+                          >
+                            <ArrowUpDown className="w-3.5 h-3.5" />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            aria-label="Edit Product"
+                            onClick={() => {
+                              setEditingProduct(p);
+                              setPrefillBarcode(null);
+                              setProductModalOpen(true);
+                            }}
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            aria-label="Delete Product"
+                            onClick={() => setDeleteTarget(p)}
+                          >
+                            <Trash2 className="w-3.5 h-3.5 text-status-danger" />
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
-      ) : (
-        /* TAB 2: STOCK MOVEMENTS */
+      )}
+
+      {/* TAB: STOCK LEDGER */}
+      {activeTab === 'ledger' && (
         <div className="space-y-4">
-          <Card padding="sm" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+          <Card padding="sm" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
             <Input
-              placeholder="Search product, SKU or barcode..."
+              placeholder="Search product, SKU or reason..."
               leftIcon={<Search className="w-4 h-4" />}
               value={movSearch}
               onChange={(e) => setMovSearch(e.target.value)}
@@ -602,12 +588,18 @@ export function InventoryPage() {
               className="h-10 px-3 rounded-control border border-border-subtle bg-surface-card text-xs"
             >
               <option value="all">All Movement Types</option>
+              <option value="OpeningStock">OpeningStock</option>
               <option value="Purchase">Purchase</option>
+              <option value="PurchaseReturn">PurchaseReturn</option>
+              <option value="Sale">Sale (POS)</option>
+              <option value="SalesReturn">SalesReturn</option>
               <option value="JobCardDeduct">JobCardDeduct</option>
-              <option value="CustomerReturn">CustomerReturn</option>
+              <option value="JobCardReversal">JobCardReversal</option>
               <option value="ManualIncrease">ManualIncrease</option>
               <option value="ManualDecrease">ManualDecrease</option>
               <option value="DamagedExpired">DamagedExpired</option>
+              <option value="StockTransfer">StockTransfer</option>
+              <option value="StockAuditAdjustment">StockAuditAdjustment</option>
             </select>
             <select
               value={movDirFilter}
@@ -617,8 +609,8 @@ export function InventoryPage() {
               className="h-10 px-3 rounded-control border border-border-subtle bg-surface-card text-xs"
             >
               <option value="all">All Directions</option>
-              <option value="positive">Positive (+)</option>
-              <option value="negative">Negative (-)</option>
+              <option value="positive">Inward (+)</option>
+              <option value="negative">Outward (-)</option>
             </select>
             <input
               type="date"
@@ -632,112 +624,121 @@ export function InventoryPage() {
               onChange={(e) => setMovDateTo(e.target.value)}
               className="h-10 px-3 rounded-control border border-border-subtle bg-surface-card text-xs"
             />
+            <Button size="sm" variant="outline" leftIcon={<Download className="w-4 h-4" />} onClick={exportLedgerCsv}>
+              Export Ledger
+            </Button>
           </Card>
 
           {filteredMovements.length === 0 ? (
             <EmptyState
               title="No stock movements found"
-              description="Purchases, Job Card parts deductions, returns, and adjustments appear here."
+              description="Purchases, POS sales, Job Card deductions, returns, and adjustments appear here."
             />
           ) : (
-            <>
-              <div className="hidden md:block overflow-x-auto border border-border-subtle rounded-card bg-surface-card shadow-card">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="border-b border-border-subtle bg-surface-muted/70 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-                      <th className="px-4 py-3">Date &amp; Time</th>
-                      <th className="px-3 py-3">Product</th>
-                      <th className="px-3 py-3">Type</th>
-                      <th className="px-3 py-3 text-right">Change</th>
-                      <th className="px-3 py-3 text-right">Prev</th>
-                      <th className="px-3 py-3 text-right">New</th>
-                      <th className="px-4 py-3">Reason / Ref</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border-subtle text-xs sm:text-sm">
-                    {filteredMovements.map((m) => (
-                      <tr key={m.id} className="hover:bg-surface-muted/35">
-                        <td className="px-4 py-3 text-xs text-ink-muted tabular-nums">
-                          {formatDateIN(m.createdAt)} • {formatTime12h(m.createdAt)}
-                        </td>
-                        <td className="px-3 py-3 font-medium text-ink-primary">
-                          {m.productName ?? m.productId}
-                        </td>
-                        <td className="px-3 py-3">
-                          <Badge variant="neutral">{m.type}</Badge>
-                        </td>
-                        <td
-                          className={cn(
-                            'px-3 py-3 text-right font-bold tabular-nums',
-                            m.quantityDelta >= 0 ? 'text-status-success' : 'text-status-danger',
-                          )}
-                        >
-                          {m.quantityDelta > 0 ? `+${m.quantityDelta}` : m.quantityDelta}
-                        </td>
-                        <td className="px-3 py-3 text-right tabular-nums text-ink-muted">
-                          {m.previousStock ?? '—'}
-                        </td>
-                        <td className="px-3 py-3 text-right tabular-nums font-medium">
-                          {m.newStock ?? '—'}
-                        </td>
-                        <td className="px-4 py-3 text-xs text-ink-secondary">{m.reason}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-              <div className="md:hidden space-y-2.5">
-                {filteredMovements.map((m) => (
-                  <Card key={m.id} padding="sm" className="space-y-1.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <Badge variant="neutral">{m.type}</Badge>
-                      <span
+            <div className="overflow-x-auto border border-border-subtle rounded-card bg-surface-card shadow-card">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-border-subtle bg-surface-muted/70 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                    <th className="px-4 py-3">Date &amp; Time</th>
+                    <th className="px-3 py-3">Product</th>
+                    <th className="px-3 py-3">Type</th>
+                    <th className="px-3 py-3 text-right">Change</th>
+                    <th className="px-3 py-3 text-right">Prev</th>
+                    <th className="px-3 py-3 text-right">New</th>
+                    <th className="px-4 py-3">Reason / Ref</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border-subtle text-xs sm:text-sm">
+                  {filteredMovements.map((m) => (
+                    <tr key={m.id} className="hover:bg-surface-muted/35">
+                      <td className="px-4 py-3 text-xs text-ink-muted tabular-nums">
+                        {formatDateIN(m.createdAt)} • {formatTime12h(m.createdAt)}
+                      </td>
+                      <td className="px-3 py-3 font-medium text-ink-primary">
+                        {m.productName ?? m.productId}
+                      </td>
+                      <td className="px-3 py-3">
+                        <Badge variant="neutral">{m.type}</Badge>
+                      </td>
+                      <td
                         className={cn(
-                          'text-sm font-bold tabular-nums',
+                          'px-3 py-3 text-right font-mono font-bold tabular-nums',
                           m.quantityDelta >= 0 ? 'text-status-success' : 'text-status-danger',
                         )}
                       >
                         {m.quantityDelta > 0 ? `+${m.quantityDelta}` : m.quantityDelta}
-                      </span>
-                    </div>
-                    <p className="text-sm font-semibold text-ink-primary">
-                      {m.productName ?? m.productId}
-                    </p>
-                    <p className="text-xs text-ink-muted">{m.reason}</p>
-                    <p className="text-[11px] text-ink-muted tabular-nums">
-                      {formatDateIN(m.createdAt)} • {formatTime12h(m.createdAt)}
-                    </p>
-                  </Card>
-                ))}
-              </div>
-            </>
+                      </td>
+                      <td className="px-3 py-3 text-right font-mono tabular-nums text-ink-muted">
+                        {m.previousStock ?? '—'}
+                      </td>
+                      <td className="px-3 py-3 text-right font-mono tabular-nums font-medium">
+                        {m.newStock ?? '—'}
+                      </td>
+                      <td className="px-4 py-3 text-xs text-ink-secondary">{m.reason}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
       )}
 
-      {/* Excel Import Preview Modal */}
+      {/* TAB: LOW STOCK & REORDER */}
+      {activeTab === 'reorder' && (
+        <LowStockReorderPanel
+          products={products}
+          onAddStock={(p) => {
+            setScanStockProduct(p);
+            setScanStockOpen(true);
+          }}
+        />
+      )}
+
+      {/* TAB: BATCHES & EXPIRY */}
+      {activeTab === 'batches' && (
+        <BatchesExpiryPanel products={products} batches={batches} onReload={loadData} />
+      )}
+
+      {/* TAB: STOCK AUDIT */}
+      {activeTab === 'audits' && (
+        <StockAuditsPanel
+          products={products}
+          audits={audits}
+          settings={settings}
+          onReload={loadData}
+        />
+      )}
+
+      {/* TAB: VALUATION & REPORTS */}
+      {activeTab === 'reports' && (
+        <InventoryValuationReportsPanel products={products} movements={movements} />
+      )}
+
+      {/* TAB: SETTINGS */}
+      {activeTab === 'settings' && (
+        <InventorySettingsPanel settings={settings} onSaved={setSettings} />
+      )}
+
+      {/* Excel Preview Modal */}
       <Modal
         isOpen={Boolean(excelPreview)}
         onClose={() => setExcelPreview(null)}
-        title="Excel Import Preview"
-        description="Review row validation before importing products."
-        size="xl"
+        title="Excel Inventory Import Preview"
+        size="lg"
         footer={
           <>
             <Button variant="outline" onClick={() => setExcelPreview(null)}>
               Cancel
             </Button>
             <Button
-              leftIcon={<CheckCircle2 className="w-4 h-4" />}
               isLoading={importingExcel}
-              disabled={!excelPreview?.some((r) => !r.error)}
               onClick={async () => {
                 if (!excelPreview) return;
                 setImportingExcel(true);
                 try {
-                  const count = await confirmExcelImport(excelPreview);
-                  showToast(`Imported ${count} valid product(s).`, 'success');
+                  const res = await confirmExcelImport(excelPreview);
+                  showToast(`Imported ${res} products from Excel.`, 'success');
                   setExcelPreview(null);
                   await loadData();
                 } finally {
@@ -813,6 +814,10 @@ export function InventoryPage() {
           setScanStockProduct(p);
           setScanStockOpen(true);
         }}
+        onScanBarcode={() => {
+          setDetailProduct(null);
+          setScannerOpen(true);
+        }}
         onDelete={(p) => {
           setDetailProduct(null);
           setDeleteTarget(p);
@@ -824,6 +829,45 @@ export function InventoryPage() {
         onClose={() => setScanStockOpen(false)}
         preselectedProduct={scanStockProduct}
         onConfirmed={() => void loadData()}
+      />
+
+      <PosCounterSaleModal
+        isOpen={posSaleOpen}
+        onClose={() => setPosSaleOpen(false)}
+        products={products}
+        onCompleted={() => void loadData()}
+      />
+
+      <BarcodeScannerModal
+        isOpen={scannerOpen}
+        onClose={() => setScannerOpen(false)}
+        allProducts={products}
+        onViewProduct={(p) => {
+          setScannerOpen(false);
+          setDetailProduct(p);
+        }}
+        onAdjustStock={(p) => {
+          setScannerOpen(false);
+          setAdjustTarget(p);
+        }}
+        onAddStock={(p) => {
+          setScannerOpen(false);
+          setScanStockProduct(p);
+          setScanStockOpen(true);
+        }}
+        onEditProduct={(p) => {
+          setScannerOpen(false);
+          setEditingProduct(p);
+          setPrefillBarcode(null);
+          setProductModalOpen(true);
+        }}
+        onRegisterWithScanData={(scanData) => {
+          setScannerOpen(false);
+          setEditingProduct(null);
+          setPrefillBarcode(scanData.barcode ?? null);
+          setProductModalOpen(true);
+        }}
+        onAssignedBarcode={() => void loadData()}
       />
 
       <ConfirmDialog

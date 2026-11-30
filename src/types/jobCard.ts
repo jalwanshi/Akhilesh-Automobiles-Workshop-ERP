@@ -39,6 +39,9 @@ export interface JobCardPartItem {
   sku: string;
   name: string;
   quantity: number;
+  unitName?: string;
+  conversionFactor?: number;
+  baseQuantity?: number;
   unitCostPaise: number;
   sellingRatePaise: number;
   totalPaise: number;
