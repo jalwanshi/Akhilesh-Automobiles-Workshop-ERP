@@ -65,31 +65,31 @@ export async function saveSupplier(
   const now = new Date().toISOString();
   const supplier: Supplier = existing
     ? {
-        ...existing,
-        name: cleanName,
-        mobile: cleanMobile,
-        address: input.address.trim(),
-        gstNumber: cleanGst || null,
-        updatedAt: now,
-        _version: existing._version + 1,
-      }
+      ...existing,
+      name: cleanName,
+      mobile: cleanMobile,
+      address: input.address.trim(),
+      gstNumber: cleanGst || null,
+      updatedAt: now,
+      _version: existing._version + 1,
+    }
     : {
-        id: crypto.randomUUID(),
-        name: cleanName,
-        mobile: cleanMobile,
-        address: input.address.trim(),
-        gstNumber: cleanGst || null,
-        openingBalancePaise: 0, // Always starts at zero
-        payableBalancePaise: 0,
-        totalPurchasesPaise: 0,
-        totalPaidPaise: 0,
-        lastPurchaseDate: null,
-        isDeleted: false,
-        deletedAt: null,
-        createdAt: now,
-        updatedAt: now,
-        _version: 1,
-      };
+      id: crypto.randomUUID(),
+      name: cleanName,
+      mobile: cleanMobile,
+      address: input.address.trim(),
+      gstNumber: cleanGst || null,
+      openingBalancePaise: 0, // Always starts at zero
+      payableBalancePaise: 0,
+      totalPurchasesPaise: 0,
+      totalPaidPaise: 0,
+      lastPurchaseDate: null,
+      isDeleted: false,
+      deletedAt: null,
+      createdAt: now,
+      updatedAt: now,
+      _version: 1,
+    };
 
   await setDoc(doc(firestoreDb!, 'suppliers', supplier.id), supplier);
   await db.suppliers.put(supplier);

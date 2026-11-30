@@ -14,13 +14,7 @@ import { firestoreDb } from '@/lib/firebase';
 import { db } from '@/lib/dexie';
 import { exportRowsToCsv, parseExcelFile } from '@/lib/excel';
 import { allocateSequenceInTransaction } from '@/services/numberingService';
-import type {
-  Product,
-  ProductPackagingUnit,
-  ProductStatus,
-  StockMovement,
-  StockMovementType,
-} from '@/types/inventory';
+import type { Product, StockMovement, StockMovementType } from '@/types/inventory';
 import type { JobCardPartItem } from '@/types/jobCard';
 import type { CashbookEntry } from '@/types/finance';
 import type {
@@ -30,69 +24,20 @@ import type {
   SupplierPaymentMethod,
 } from '@/types/supplier';
 import { calculateWeightedAverageCostPaise, generateSkuCode } from './inventoryCosting';
-import { convertToBaseUnits } from './packagingEngine';
-import { loadInventorySettings } from './inventorySettingsService';
 
 export interface ProductInput {
   name: string;
   sku: string;
-  internalCode?: string;
   category: string;
-  subcategory?: string;
   brand: string;
-  manufacturer?: string;
-  status?: ProductStatus;
-  imageUrl?: string | null;
-  vehicleCompatibility?: string;
-  applicableModels?: string[];
   purchasePricePaise: number;
   sellingPricePaise: number;
-  mrpPaise?: number;
-  wholesalePricePaise?: number;
-  discountPercent?: number;
-  gstRatePercent?: number;
-  taxInclusive?: boolean;
   currentStock: number;
   minStockLevel: number;
-  reorderLevel?: number;
-  idealStockLevel?: number;
   unit: string;
-  allowFractionalStock?: boolean;
-  trackBatches?: boolean;
-  packagingUnits?: ProductPackagingUnit[];
   supplierId: string | null;
   description: string;
   barcode: string | null;
-  additionalBarcodes?: string[];
-  qrCode?: string | null;
-  partNumber?: string;
-  oemPartNumber?: string;
-  alternatePartNumbers?: string[];
-  supplierProductCode?: string;
-}
-
-export function collectProductIdentifiers(p: Product): string[] {
-  const vals = [
-    p.sku,
-    p.barcode ?? '',
-    p.qrCode ?? '',
-    p.partNumber ?? '',
-    p.oemPartNumber ?? '',
-    p.supplierProductCode ?? '',
-    ...(p.additionalBarcodes ?? []),
-    ...(p.alternatePartNumbers ?? []),
-  ];
-  return Array.from(
-    new Set(vals.map((v) => v.trim().toLowerCase()).filter(Boolean)),
-  );
-}
-
-export function findProductByIdentifier(rawCode: string, products: Product[]): Product | null {
-  const norm = rawCode.trim().toLowerCase();
-  if (!norm) return null;
-  return (
-    products.find((p) => !p.isDeleted && collectProductIdentifiers(p).includes(norm)) ?? null
-  );
 }
 
 export async function listProducts(): Promise<Product[]> {
@@ -115,8 +60,6 @@ export async function saveProduct(
 
   const skuClean = (input.sku.trim() || generateSkuCode(input.name)).toUpperCase();
   const barcodeClean = input.barcode?.trim() || null;
-  const qrClean = input.qrCode?.trim() || null;
-  const partClean = input.partNumber?.trim() || '';
   const all = await listProducts();
   const duplicateSku = all.find(
     (p) => p.sku.toUpperCase() === skuClean && p.id !== existing?.id,
@@ -124,23 +67,16 @@ export async function saveProduct(
   if (duplicateSku) {
     throw new Error(`SKU "${skuClean}" is already assigned to ${duplicateSku.name}.`);
   }
-
-  const candidateIdentifiers = [
-    barcodeClean,
-    qrClean,
-    partClean,
-    ...(input.additionalBarcodes ?? []),
-  ]
-    .map((v) => (v ?? '').trim().toLowerCase())
-    .filter(Boolean);
-
-  for (const cid of candidateIdentifiers) {
-    const conflict = all.find(
-      (p) => p.id !== existing?.id && collectProductIdentifiers(p).includes(cid),
+  if (barcodeClean) {
+    const duplicateBarcode = all.find(
+      (p) =>
+        p.barcode &&
+        p.barcode.trim().toLowerCase() === barcodeClean.toLowerCase() &&
+        p.id !== existing?.id,
     );
-    if (conflict) {
+    if (duplicateBarcode) {
       throw new Error(
-        `Identifier "${cid}" is already assigned to ${conflict.name} (${conflict.sku}).`,
+        `Barcode "${barcodeClean}" is already assigned to ${duplicateBarcode.name} (${duplicateBarcode.sku}).`,
       );
     }
   }
@@ -243,89 +179,41 @@ export async function assignBarcodeToProduct(product: Product, rawBarcode: strin
 
 export async function adjustStock(input: {
   product: Product;
-  type: Extract<
-    StockMovementType,
-    | 'OpeningStock'
-    | 'ManualIncrease'
-    | 'ManualDecrease'
-    | 'DamagedExpired'
-    | 'StockTransfer'
-    | 'PurchaseReturn'
-    | 'SalesReturn'
-  >;
+  type: Extract<StockMovementType, 'ManualIncrease' | 'ManualDecrease' | 'DamagedExpired'>;
   quantity: number;
-  unitName?: string;
   reason: string;
-  notes?: string;
-  referenceNumber?: string;
-  idempotencyKey?: string;
 }): Promise<Product> {
   if (input.quantity <= 0) throw new Error('Adjustment quantity must be greater than 0.');
   if (!input.reason.trim()) throw new Error('Mandatory reason is required for stock adjustments.');
 
-  const converted = convertToBaseUnits(
-    input.quantity,
-    input.unitName ?? input.product.unit,
-    input.product,
-  );
-  const isInward =
-    input.type === 'ManualIncrease' ||
-    input.type === 'OpeningStock' ||
-    input.type === 'SalesReturn';
-  const delta = isInward ? converted.baseQuantity : -converted.baseQuantity;
-
-  const settings = await loadInventorySettings();
-  if (!isInward && !settings.allowNegativeStock && input.product.currentStock + delta < 0) {
-    throw new Error(
-      `Insufficient stock for ${input.product.name}. Available: ${input.product.currentStock} ${input.product.unit}.`,
-    );
-  }
-
+  const delta = input.type === 'ManualIncrease' ? input.quantity : -input.quantity;
   const now = new Date().toISOString();
-  const movementId = input.idempotencyKey || crypto.randomUUID();
+  const movementId = crypto.randomUUID();
 
   if (firestoreDb) {
     const updatedProduct = await runTransaction(firestoreDb, async (tx) => {
       const prodRef = doc(firestoreDb!, 'products', input.product.id);
-      const movRef = doc(firestoreDb!, 'stockMovements', movementId);
-      const [snap, existingMov] = await Promise.all([tx.get(prodRef), tx.get(movRef)]);
+      const snap = await tx.get(prodRef);
       if (!snap.exists()) throw new Error('Product not found.');
       const cur = snap.data() as Product;
-      if (existingMov.exists()) return cur;
-
       const nextStock = cur.currentStock + delta;
-      if (!isInward && !settings.allowNegativeStock && nextStock < 0) {
-        throw new Error(
-          `Insufficient stock for ${cur.name}. Available: ${cur.currentStock} ${cur.unit}.`,
-        );
-      }
 
-      const unitCost = cur.lastPurchasePricePaise || cur.purchasePricePaise;
       const movement: StockMovement = {
         id: movementId,
         productId: cur.id,
         productName: cur.name,
-        sku: cur.sku,
         type: input.type,
         quantityDelta: delta,
-        unitName: converted.resolvedUnitName,
-        originalQuantity: input.quantity,
-        conversionFactorSnapshot: converted.conversionFactor,
         previousStock: cur.currentStock,
         newStock: nextStock,
-        unitCostPaise: unitCost,
-        totalCostPaise: Math.round(converted.baseQuantity * unitCost),
-        referenceType: input.type === 'StockTransfer' ? 'Transfer' : 'Adjustment',
-        referenceId: input.idempotencyKey ?? null,
-        referenceNumber: input.referenceNumber?.trim() || undefined,
+        unitCostPaise: cur.lastPurchasePricePaise || cur.purchasePricePaise,
+        referenceId: null,
         reason: input.reason.trim(),
-        notes: input.notes?.trim() || undefined,
         createdBy: 'Owner',
-        idempotencyKey: movementId,
         createdAt: now,
       };
 
-      tx.set(movRef, movement);
+      tx.set(doc(firestoreDb!, 'stockMovements', movementId), movement);
       tx.update(prodRef, {
         currentStock: nextStock,
         updatedAt: now,
@@ -339,149 +227,14 @@ export async function adjustStock(input: {
     return updatedProduct;
   }
 
-  const nextStock = input.product.currentStock + delta;
-  const unitCost = input.product.lastPurchasePricePaise || input.product.purchasePricePaise;
   const nextProduct: Product = {
     ...input.product,
-    currentStock: nextStock,
+    currentStock: input.product.currentStock + delta,
     updatedAt: now,
     _version: input.product._version + 1,
   };
   await db.products.put(nextProduct);
-  await db.stockMovements.put({
-    id: movementId,
-    productId: input.product.id,
-    productName: input.product.name,
-    sku: input.product.sku,
-    type: input.type,
-    quantityDelta: delta,
-    unitName: converted.resolvedUnitName,
-    originalQuantity: input.quantity,
-    conversionFactorSnapshot: converted.conversionFactor,
-    previousStock: input.product.currentStock,
-    newStock: nextStock,
-    unitCostPaise: unitCost,
-    totalCostPaise: Math.round(converted.baseQuantity * unitCost),
-    referenceType: input.type === 'StockTransfer' ? 'Transfer' : 'Adjustment',
-    referenceId: input.idempotencyKey ?? null,
-    referenceNumber: input.referenceNumber?.trim() || undefined,
-    reason: input.reason.trim(),
-    notes: input.notes?.trim() || undefined,
-    createdBy: 'Owner',
-    idempotencyKey: movementId,
-    createdAt: now,
-  });
   return nextProduct;
-}
-
-/**
- * Deducts stock idempotently for POS / Sales Counter checkouts with unit conversion.
- */
-export async function processPosSaleStockDeduction(input: {
-  saleId: string;
-  saleNumber: string;
-  customerName: string;
-  items: Array<{
-    product: Product;
-    quantity: number;
-    unitName: string;
-    sellingRatePaise: number;
-  }>;
-}): Promise<void> {
-  if (input.items.length === 0) return;
-  const settings = await loadInventorySettings();
-  const now = new Date().toISOString();
-
-  if (firestoreDb) {
-    await runTransaction(firestoreDb, async (tx) => {
-      const reads = await Promise.all(
-        input.items.map(async (it) => {
-          const movId = `sm_sale_${input.saleId}_${it.product.id}`;
-          const [prodSnap, movSnap] = await Promise.all([
-            tx.get(doc(firestoreDb!, 'products', it.product.id)),
-            tx.get(doc(firestoreDb!, 'stockMovements', movId)),
-          ]);
-          return { it, movId, prodSnap, movSnap };
-        }),
-      );
-
-      for (const { it, movId, prodSnap, movSnap } of reads) {
-        if (!prodSnap.exists() || movSnap.exists()) continue;
-        const cur = prodSnap.data() as Product;
-        const converted = convertToBaseUnits(it.quantity, it.unitName, cur);
-        const nextStock = cur.currentStock - converted.baseQuantity;
-        if (!settings.allowNegativeStock && nextStock < 0) {
-          throw new Error(
-            `Insufficient stock for ${cur.name}. Available: ${cur.currentStock} ${cur.unit}.`,
-          );
-        }
-        tx.update(doc(firestoreDb!, 'products', cur.id), {
-          currentStock: nextStock,
-          updatedAt: now,
-          _version: cur._version + 1,
-        });
-        tx.set(doc(firestoreDb!, 'stockMovements', movId), {
-          id: movId,
-          productId: cur.id,
-          productName: cur.name,
-          sku: cur.sku,
-          type: 'Sale',
-          quantityDelta: -converted.baseQuantity,
-          unitName: converted.resolvedUnitName,
-          originalQuantity: it.quantity,
-          conversionFactorSnapshot: converted.conversionFactor,
-          previousStock: cur.currentStock,
-          newStock: nextStock,
-          unitCostPaise: cur.purchasePricePaise,
-          totalCostPaise: Math.round(converted.baseQuantity * cur.purchasePricePaise),
-          referenceType: 'Sale',
-          referenceId: input.saleId,
-          referenceNumber: input.saleNumber,
-          reason: `POS Sale ${input.saleNumber} (${input.customerName || 'Walk-in'})`,
-          createdBy: 'Owner',
-          idempotencyKey: movId,
-          createdAt: now,
-        } satisfies StockMovement);
-      }
-    });
-  }
-
-  for (const it of input.items) {
-    const localProd = (await db.products.get(it.product.id)) ?? it.product;
-    const converted = convertToBaseUnits(it.quantity, it.unitName, localProd);
-    const movId = `sm_sale_${input.saleId}_${localProd.id}`;
-    const existing = await db.stockMovements.get(movId);
-    if (existing) continue;
-    const nextStock = localProd.currentStock - converted.baseQuantity;
-    await db.products.put({
-      ...localProd,
-      currentStock: nextStock,
-      updatedAt: now,
-      _version: localProd._version + 1,
-    });
-    await db.stockMovements.put({
-      id: movId,
-      productId: localProd.id,
-      productName: localProd.name,
-      sku: localProd.sku,
-      type: 'Sale',
-      quantityDelta: -converted.baseQuantity,
-      unitName: converted.resolvedUnitName,
-      originalQuantity: it.quantity,
-      conversionFactorSnapshot: converted.conversionFactor,
-      previousStock: localProd.currentStock,
-      newStock: nextStock,
-      unitCostPaise: localProd.purchasePricePaise,
-      totalCostPaise: Math.round(converted.baseQuantity * localProd.purchasePricePaise),
-      referenceType: 'Sale',
-      referenceId: input.saleId,
-      referenceNumber: input.saleNumber,
-      reason: `POS Sale ${input.saleNumber} (${input.customerName || 'Walk-in'})`,
-      createdBy: 'Owner',
-      idempotencyKey: movId,
-      createdAt: now,
-    });
-  }
 }
 
 /**
@@ -517,41 +270,29 @@ export async function deductPartsForJobCardIdempotent(
         continue;
       }
 
-      const factor = part.conversionFactor && part.conversionFactor > 0 ? part.conversionFactor : 1;
-      const baseQty =
-        part.baseQuantity && part.baseQuantity > 0 ? part.baseQuantity : part.quantity * factor;
-
       const unitCost =
         prod.currentStock <= 0
           ? prod.lastPurchasePricePaise || prod.purchasePricePaise
           : prod.purchasePricePaise;
 
-      const nextStock = prod.currentStock - baseQty;
       const movement: StockMovement = {
         id: movementId,
         productId: prod.id,
         productName: prod.name,
-        sku: prod.sku,
         type: 'JobCardDeduct',
-        quantityDelta: -baseQty,
-        unitName: part.unitName || prod.unit,
-        originalQuantity: part.quantity,
-        conversionFactorSnapshot: factor,
+        quantityDelta: -part.quantity,
         previousStock: prod.currentStock,
-        newStock: nextStock,
+        newStock: prod.currentStock - part.quantity,
         unitCostPaise: unitCost,
-        totalCostPaise: Math.round(baseQty * unitCost),
-        referenceType: 'JobCard',
         referenceId: jobCardId,
         reason: `Used in Job Card`,
         createdBy: 'System',
-        idempotencyKey: movementId,
         createdAt: now,
       };
 
       tx.set(movRef, movement);
       tx.update(prodRef, {
-        currentStock: nextStock,
+        currentStock: prod.currentStock - part.quantity,
         updatedAt: now,
         _version: prod._version + 1,
       });

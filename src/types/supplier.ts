@@ -17,9 +17,6 @@ export interface PurchaseLineItem {
   productName: string;
   sku: string;
   quantity: number;
-  unitName?: string;
-  conversionFactor?: number;
-  baseQuantity?: number;
   purchaseRatePaise: number;
   lineTotalPaise: number;
 }

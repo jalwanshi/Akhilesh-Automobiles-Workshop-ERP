@@ -19,14 +19,14 @@ import type { ExpenseRecord } from '@/types/finance';
 export interface SyncOutboxItem {
   operationId: string;
   entityType:
-    | 'customers'
-    | 'bikes'
-    | 'jobCards'
-    | 'invoices'
-    | 'payments'
-    | 'expenses'
-    | 'products'
-    | 'stockMovements';
+  | 'customers'
+  | 'bikes'
+  | 'jobCards'
+  | 'invoices'
+  | 'payments'
+  | 'expenses'
+  | 'products'
+  | 'stockMovements';
   documentId: string;
   action: 'create' | 'update' | 'statusChange' | 'stockAdjust';
   payload: Record<string, unknown>;

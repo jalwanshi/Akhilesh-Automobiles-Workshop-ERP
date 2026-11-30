@@ -1,6 +1,6 @@
 import { db } from '@/lib/dexie';
 import type { Product } from '@/types/inventory';
-import { findProductByIdentifier, listProducts } from '../inventoryService';
+import { listProducts } from '../inventoryService';
 
 export interface ParsedProductScanData {
   barcode: string;
@@ -261,21 +261,11 @@ export async function lookupProductByCode(
     isOfflineCache = true;
   }
 
-  let matched =
-    findProductByIdentifier(parsed.code, products) ??
-    (parsed.parsedData.sku ? findProductByIdentifier(parsed.parsedData.sku, products) : null) ??
+  const matched =
+    products.find((p) => p.barcode && p.barcode.trim().toLowerCase() === codeLower) ??
+    products.find((p) => p.sku.trim().toLowerCase() === codeLower) ??
     products.find((p) => p.id === parsed.code) ??
     null;
-
-  if (!matched) {
-    const idMatch = await db.productIdentifiers
-      .where('normalizedValue')
-      .equals(codeLower.toUpperCase())
-      .first();
-    if (idMatch) {
-      matched = products.find((p) => p.id === idMatch.productId) ?? null;
-    }
-  }
 
   return {
     rawCode,
