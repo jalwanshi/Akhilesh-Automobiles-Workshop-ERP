@@ -145,36 +145,41 @@ export function InvoiceDetailPage() {
   const handleShareWhatsAppWithPdf = async () => {
     const phone = (invoice.customerMobile ?? '').replace(/\D/g, '');
     const waUrl = `https://wa.me/91${phone}?text=${encodeURIComponent(waMessage)}`;
+    const isTouchDevice =
+      typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
 
-    try {
-      const pdfFile = getInvoicePdfFile(invoice, creditNotes);
-      if (
-        typeof navigator !== 'undefined' &&
-        typeof navigator.canShare === 'function' &&
-        navigator.canShare({ files: [pdfFile] })
-      ) {
-        await navigator.share({
-          title: `Invoice ${invoice.invoiceNumber}`,
-          text: waMessage,
-          files: [pdfFile],
-        });
-        showToast('Shared invoice PDF!', 'success');
-        setWaModalOpen(false);
-        return;
-      }
-    } catch (err: unknown) {
-      if (err instanceof Error && err.name === 'AbortError') {
-        return;
+    if (isTouchDevice) {
+      try {
+        const pdfFile = getInvoicePdfFile(invoice, creditNotes);
+        if (
+          typeof navigator !== 'undefined' &&
+          typeof navigator.canShare === 'function' &&
+          navigator.canShare({ files: [pdfFile] })
+        ) {
+          await navigator.share({
+            title: `Invoice ${invoice.invoiceNumber}`,
+            text: waMessage,
+            files: [pdfFile],
+          });
+          showToast('Shared invoice PDF!', 'success');
+          setWaModalOpen(false);
+          return;
+        }
+      } catch (err: unknown) {
+        if (err instanceof Error && err.name === 'AbortError') {
+          return;
+        }
       }
     }
 
-    // Desktop / non-WebShare fallback: download PDF + open WhatsApp chat
+    // Desktop & direct customer-number flow: download PDF + open customer's WhatsApp chat
     downloadInvoicePdf(invoice, creditNotes);
     window.open(waUrl, '_blank', 'noopener,noreferrer');
     showToast(
-      'Invoice PDF downloaded! Attach or drag the PDF into the WhatsApp chat.',
-      'info',
+      `PDF (${invoice.invoiceNumber}.pdf) downloaded & WhatsApp chat opened — attach the PDF in chat!`,
+      'success',
     );
+    setWaModalOpen(false);
   };
 
   return (
