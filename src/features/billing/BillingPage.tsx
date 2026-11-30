@@ -21,6 +21,7 @@ import { Modal } from '@/components/common/Modal';
 import { ResponsiveTable, type TableColumn } from '@/components/tables/ResponsiveTable';
 import { useToast } from '@/components/common/Toast';
 import { PaymentsAndCreditPanel } from '@/features/payments/PaymentsAndCreditPanel';
+import { DirectBillModal } from './DirectBillModal';
 import { cn } from '@/utils/cn';
 
 type BillingTab = 'invoices' | 'payments' | 'outstanding' | 'refunds';
@@ -42,6 +43,7 @@ export function BillingPage() {
   const [gstRate, setGstRate] = useState('18');
   const [gstAllowed, setGstAllowed] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [directOpen, setDirectOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Invoice | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -190,13 +192,22 @@ export function BillingPage() {
         title="Billing & Invoices"
         subtitle="Non-GST & GST invoicing, PDF export, and credit notes"
         actions={
-          <Button
-            leftIcon={<Plus className="w-4 h-4" />}
-            onClick={() => setCreateOpen(true)}
-            disabled={uninvoicedJobs.length === 0}
-          >
-            Create Draft Invoice
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              leftIcon={<Plus className="w-4 h-4" />}
+              onClick={() => setDirectOpen(true)}
+            >
+              Direct / Counter Bill
+            </Button>
+            <Button
+              variant="secondary"
+              leftIcon={<Plus className="w-4 h-4" />}
+              onClick={() => setCreateOpen(true)}
+              disabled={uninvoicedJobs.length === 0}
+            >
+              From Job Card
+            </Button>
+          </div>
         }
       />
 
@@ -338,6 +349,13 @@ export function BillingPage() {
         message={`Delete invoice ${deleteTarget?.invoiceNumber ?? ''} (${deleteTarget?.customerName ?? 'Customer'})?`}
         confirmLabel="Delete Invoice"
         isLoading={deleting}
+      />
+
+      <DirectBillModal
+        isOpen={directOpen}
+        onClose={() => setDirectOpen(false)}
+        gstAllowed={gstAllowed}
+        onCreated={(inv) => navigate(`/billing/invoices/${inv.id}`)}
       />
     </div>
   );

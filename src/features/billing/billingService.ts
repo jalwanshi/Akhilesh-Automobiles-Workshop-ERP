@@ -11,9 +11,13 @@ import {
   where,
 } from 'firebase/firestore';
 import { firestoreDb } from '@/lib/firebase';
-import { allocateSequenceInTransaction } from '@/services/numberingService';
+import {
+  allocateSequenceInTransaction,
+  prepareSequenceInTransaction,
+} from '@/services/numberingService';
 import type { CreditNote, GstBusinessSettings, Invoice, InvoiceLineItem } from '@/types/billing';
 import type { JobCard } from '@/types/jobCard';
+import type { Product, StockMovement } from '@/types/inventory';
 
 const GSTIN_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
 
@@ -273,6 +277,213 @@ export async function getInvoiceWithDetails(invoiceId: string): Promise<{
     invoice,
     creditNotes,
   };
+}
+
+export interface DirectBillLineInput {
+  productId?: string | null;
+  type: 'service' | 'labour' | 'part';
+  name: string;
+  qty: number;
+  ratePaise: number;
+}
+
+export interface DirectInvoiceInput {
+  customerName: string;
+  customerMobile: string;
+  bikeRegNumber: string;
+  bikeModelLabel: string;
+  odometerKm: number | null;
+  items: DirectBillLineInput[];
+  discountPaise: number;
+  useGst: boolean;
+  gstRatePercent: number;
+  paymentMode: 'Cash' | 'UPI' | 'Google Pay' | 'PhonePe' | 'Paytm' | 'Bank Transfer' | 'Udhar';
+  amountPaidPaise: number;
+  finalizeImmediately: boolean;
+  note?: string;
+}
+
+/**
+ * Creates a direct walk-in / counter invoice without requiring a prior Customer, Bike, or Job Card.
+ * Optionally deducts stock for inventory-linked products and records counter payment + cashbook entry.
+ */
+export async function createDirectInvoice(input: DirectInvoiceInput): Promise<Invoice> {
+  if (!firestoreDb) throw new Error('Firestore is not configured.');
+  if (input.items.length === 0) {
+    throw new Error('Add at least one product, service, or labour item.');
+  }
+
+  const gstSettings = await getGstSettings();
+  if (input.useGst) {
+    validateGstConfig(gstSettings);
+  }
+
+  const now = new Date().toISOString();
+  const invoiceId = crypto.randomUUID();
+  const rate = input.useGst ? input.gstRatePercent : 0;
+
+  const lineItems: InvoiceLineItem[] = input.items.map((item) => {
+    const base = Math.round(item.qty * item.ratePaise);
+    const gstAmount = input.useGst ? Math.round((base * rate) / 100) : 0;
+    return {
+      type: item.type,
+      name: item.name.trim(),
+      qty: item.qty,
+      ratePaise: item.ratePaise,
+      gstRatePercent: rate,
+      gstAmountPaise: gstAmount,
+      totalPaise: base + gstAmount,
+    };
+  });
+
+  const subtotalPaise = lineItems.reduce((s, i) => s + i.qty * i.ratePaise, 0);
+  const taxTotalPaise = lineItems.reduce((s, i) => s + i.gstAmountPaise, 0);
+  const discountPaise = Math.max(0, input.discountPaise);
+  const grandTotalPaise = Math.max(0, subtotalPaise + taxTotalPaise - discountPaise);
+
+  const paidPaise =
+    input.paymentMode === 'Udhar'
+      ? 0
+      : Math.max(0, Math.min(input.amountPaidPaise, grandTotalPaise));
+  const outstandingPaise = Math.max(0, grandTotalPaise - paidPaise);
+  const paymentStatus =
+    outstandingPaise === 0 ? 'Paid' : paidPaise > 0 ? 'Partial' : 'Unpaid';
+
+  // Aggregate product quantities to deduct from inventory
+  const productQtyMap = new Map<string, number>();
+  input.items.forEach((item) => {
+    if (item.productId) {
+      productQtyMap.set(item.productId, (productQtyMap.get(item.productId) ?? 0) + item.qty);
+    }
+  });
+  const productIds = Array.from(productQtyMap.keys());
+
+  const invoice = await runTransaction(firestoreDb, async (tx) => {
+    // 1. ALL READS FIRST
+    const productSnaps = await Promise.all(
+      productIds.map((pid) => tx.get(doc(firestoreDb!, 'products', pid))),
+    );
+    const invoiceSeq = await prepareSequenceInTransaction(tx, 'invoice');
+    const receiptSeq =
+      paidPaise > 0 && input.paymentMode !== 'Udhar'
+        ? await prepareSequenceInTransaction(tx, 'receipt')
+        : null;
+
+    // 2. ALL WRITES AFTER
+    invoiceSeq.commit();
+    receiptSeq?.commit();
+
+    const invNum = invoiceSeq.number;
+
+    // Deduct stock for inventory-linked products
+    productIds.forEach((pid, idx) => {
+      const snap = productSnaps[idx];
+      if (!snap.exists()) return;
+      const prod = snap.data() as Product;
+      const deductQty = productQtyMap.get(pid) ?? 0;
+      if (deductQty <= 0) return;
+
+      const nextStock = prod.currentStock - deductQty;
+      tx.update(doc(firestoreDb!, 'products', pid), {
+        currentStock: nextStock,
+        updatedAt: now,
+        _version: prod._version + 1,
+      });
+
+      const movId = crypto.randomUUID();
+      const movement: StockMovement = {
+        id: movId,
+        productId: pid,
+        productName: prod.name,
+        type: 'ManualDecrease',
+        quantityDelta: -deductQty,
+        previousStock: prod.currentStock,
+        newStock: nextStock,
+        unitCostPaise: prod.purchasePricePaise,
+        referenceId: invoiceId,
+        reason: `Direct Counter Bill ${invNum}`,
+        createdBy: 'Owner',
+        createdAt: now,
+      };
+      tx.set(doc(firestoreDb!, 'stockMovements', movId), movement);
+    });
+
+    const created: Invoice = {
+      id: invoiceId,
+      invoiceNumber: invNum,
+      jobCardId: '',
+      jobCardNumber: 'Direct Bill',
+      customerId: 'walkin',
+      customerName: input.customerName.trim() || 'Walk-in Customer',
+      customerMobile: input.customerMobile.trim(),
+      customerAddress: '',
+      bikeId: '',
+      bikeRegNumber: input.bikeRegNumber.trim().toUpperCase(),
+      bikeModelLabel: input.bikeModelLabel.trim(),
+      odometerKm: input.odometerKm,
+      isGst: input.useGst,
+      gstin: input.useGst ? gstSettings.gstin : null,
+      gstLegalName: input.useGst ? gstSettings.gstLegalName : null,
+      lineItems,
+      subtotalPaise,
+      discountPaise,
+      taxTotalPaise,
+      grandTotalPaise,
+      paidAmountPaise: paidPaise,
+      outstandingPaise,
+      paymentStatus,
+      dueDate: null,
+      isFinalized: input.finalizeImmediately || paidPaise > 0,
+      finalizedAt: input.finalizeImmediately || paidPaise > 0 ? now : null,
+      termsAndConditions: gstSettings.termsAndConditions,
+      thankYouMessage: gstSettings.thankYouMessage,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    tx.set(doc(firestoreDb!, 'invoices', invoiceId), created);
+
+    if (receiptSeq) {
+      const paymentId = crypto.randomUUID();
+      const rcpNum = receiptSeq.number;
+      tx.set(doc(firestoreDb!, 'payments', paymentId), {
+        id: paymentId,
+        receiptNumber: rcpNum,
+        invoiceId,
+        customerId: 'walkin',
+        amountPaise: paidPaise,
+        method: input.paymentMode,
+        paymentType: outstandingPaise === 0 ? 'Full' : 'Partial',
+        paidAt: now,
+        notes: input.note?.trim() || `Direct bill payment for ${invNum}`,
+        correctionHistory: [],
+        createdAt: now,
+        updatedAt: now,
+      });
+
+      const account =
+        input.paymentMode === 'Cash'
+          ? 'Cash'
+          : input.paymentMode === 'Bank Transfer'
+            ? 'Bank'
+            : 'UPI';
+      tx.set(doc(firestoreDb!, 'cashbookEntries', `cb_pay_${paymentId}`), {
+        id: `cb_pay_${paymentId}`,
+        sourceType: 'CustomerPayment',
+        sourceId: paymentId,
+        direction: 'In',
+        account,
+        amountPaise: paidPaise,
+        entryDate: now.slice(0, 10),
+        description: `Direct Bill ${rcpNum} (${invNum})`,
+        createdAt: now,
+      });
+    }
+
+    return created;
+  });
+
+  return invoice;
 }
 
 export async function createDraftInvoiceFromJobCard(
