@@ -53,6 +53,8 @@ export function InvoiceDetailPage() {
   // WhatsApp Share Modal
   const [waModalOpen, setWaModalOpen] = useState(false);
   const [waMessage, setWaMessage] = useState('');
+  const [preparingLink, setPreparingLink] = useState(false);
+  const [shareUrl, setShareUrl] = useState('');
 
   const loadData = useCallback(async () => {
     if (!id) return;
@@ -129,9 +131,6 @@ export function InvoiceDetailPage() {
       setCnSubmitting(false);
     }
   };
-
-  const [preparingLink, setPreparingLink] = useState(false);
-  const [shareUrl, setShareUrl] = useState('');
 
   const openWhatsAppShare = async () => {
     setPreparingLink(true);
