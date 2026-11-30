@@ -40,7 +40,7 @@ function paiseToPdfRs(paise: number): string {
 /**
  * Generates an ink-efficient, white-background, yellow-black branded PDF invoice.
  */
-export function downloadInvoicePdf(invoice: Invoice, creditNotes: CreditNote[] = []): void {
+function buildInvoicePdfDoc(invoice: Invoice, creditNotes: CreditNote[] = []): jsPDF {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
 
   // Top Yellow-Black Accent Bar
@@ -221,6 +221,17 @@ export function downloadInvoicePdf(invoice: Invoice, creditNotes: CreditNote[] =
     { align: 'center' },
   );
 
+  return doc;
+}
+
+export function downloadInvoicePdf(invoice: Invoice, creditNotes: CreditNote[] = []): void {
+  const doc = buildInvoicePdfDoc(invoice, creditNotes);
   doc.save(`${invoice.invoiceNumber}.pdf`);
+}
+
+export function getInvoicePdfFile(invoice: Invoice, creditNotes: CreditNote[] = []): File {
+  const doc = buildInvoicePdfDoc(invoice, creditNotes);
+  const blob = doc.output('blob');
+  return new File([blob], `${invoice.invoiceNumber}.pdf`, { type: 'application/pdf' });
 }
 

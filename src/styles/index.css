@@ -302,18 +302,58 @@
   border-radius: 9999px;
 }
 
-@media print {
+@page {
+  size: A4 portrait;
+  margin: 10mm;
+}
 
+@media print {
   html,
   body,
-  #root {
+  #root,
+  main,
+  .animate-page-enter {
+    position: static !important;
     height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
     overflow: visible !important;
+    padding: 0 !important;
+    margin: 0 !important;
     background: #ffffff !important;
     color: #101113 !important;
+    animation: none !important;
+    transform: none !important;
   }
 
   .no-print {
     display: none !important;
+  }
+
+  .invoice-print-sheet {
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .invoice-print-sheet table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+  }
+
+  .invoice-print-sheet thead {
+    display: table-header-group;
+  }
+
+  .invoice-print-sheet tr,
+  .print-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 }

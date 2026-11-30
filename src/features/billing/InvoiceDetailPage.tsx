@@ -19,7 +19,7 @@ import {
   issueCreditNote,
   softDeleteInvoice,
 } from './billingService';
-import { downloadInvoicePdf } from './invoicePdf';
+import { downloadInvoicePdf, getInvoicePdfFile } from './invoicePdf';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Badge, Card } from '@/components/common/Card';
 import { Button } from '@/components/common/Button';
@@ -142,8 +142,43 @@ export function InvoiceDetailPage() {
     setWaModalOpen(true);
   };
 
+  const handleShareWhatsAppWithPdf = async () => {
+    const phone = (invoice.customerMobile ?? '').replace(/\D/g, '');
+    const waUrl = `https://wa.me/91${phone}?text=${encodeURIComponent(waMessage)}`;
+
+    try {
+      const pdfFile = getInvoicePdfFile(invoice, creditNotes);
+      if (
+        typeof navigator !== 'undefined' &&
+        typeof navigator.canShare === 'function' &&
+        navigator.canShare({ files: [pdfFile] })
+      ) {
+        await navigator.share({
+          title: `Invoice ${invoice.invoiceNumber}`,
+          text: waMessage,
+          files: [pdfFile],
+        });
+        showToast('Shared invoice PDF!', 'success');
+        setWaModalOpen(false);
+        return;
+      }
+    } catch (err: unknown) {
+      if (err instanceof Error && err.name === 'AbortError') {
+        return;
+      }
+    }
+
+    // Desktop / non-WebShare fallback: download PDF + open WhatsApp chat
+    downloadInvoicePdf(invoice, creditNotes);
+    window.open(waUrl, '_blank', 'noopener,noreferrer');
+    showToast(
+      'Invoice PDF downloaded! Attach or drag the PDF into the WhatsApp chat.',
+      'info',
+    );
+  };
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 print:space-y-0">
       <div className="no-print">
         <PageHeader
           title={invoice.invoiceNumber}
@@ -215,12 +250,12 @@ export function InvoiceDetailPage() {
         />
       </div>
 
-      {/* Printable White Ink-Efficient Invoice Sheet */}
-      <div className="bg-white text-[#171717] border border-neutral-300 rounded-card overflow-hidden shadow-card max-w-4xl mx-auto">
+      {/* Printable White Ink-Efficient Invoice Sheet (Adaptive A4: half-page, 1-page, or multi-page) */}
+      <div className="invoice-print-sheet bg-white text-[#171717] border border-neutral-300 rounded-card overflow-hidden shadow-card max-w-4xl mx-auto">
         <div className="h-2 bg-[#F5C400]" />
         <div className="h-1 bg-[#171717]" />
 
-        <div className="p-6 sm:p-8 space-y-6">
+        <div className="p-6 sm:p-8 print:p-2 space-y-6 print:space-y-3">
           <div className="flex flex-col sm:flex-row justify-between gap-4 pb-4 border-b border-neutral-200">
             <div>
               <div className="inline-block bg-[#101113] px-3 py-1.5 rounded-md mb-2">
@@ -336,7 +371,7 @@ export function InvoiceDetailPage() {
             </div>
           )}
 
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto print:overflow-visible">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="bg-[#171717] text-white">
@@ -371,7 +406,7 @@ export function InvoiceDetailPage() {
             </table>
           </div>
 
-          <div className="flex justify-end">
+          <div className="flex justify-end print-avoid-break">
             <div className="w-full sm:w-72 space-y-1.5 text-xs">
               <div className="flex justify-between">
                 <span>Subtotal</span>
@@ -416,7 +451,7 @@ export function InvoiceDetailPage() {
             </div>
           </div>
 
-          <div className="pt-4 border-t border-neutral-200 text-xs text-neutral-600 space-y-2">
+          <div className="pt-4 print:pt-2 border-t border-neutral-200 text-xs text-neutral-600 space-y-2 print-avoid-break">
             <p>
               <strong>Terms &amp; Conditions:</strong> {invoice.termsAndConditions}
             </p>
@@ -486,12 +521,12 @@ export function InvoiceDetailPage() {
         </form>
       </Modal>
 
-      {/* WhatsApp Manual Share Modal */}
+      {/* WhatsApp Share Modal (with PDF Attachment) */}
       <Modal
         isOpen={waModalOpen}
         onClose={() => setWaModalOpen(false)}
-        title="Share Invoice via WhatsApp"
-        description="Review or edit the message, then click Open WhatsApp to send manually."
+        title="Share Invoice on WhatsApp"
+        description="On mobile, shares the PDF file + message directly. On desktop, downloads the PDF and opens WhatsApp chat."
         size="md"
         footer={
           <>
@@ -499,14 +534,20 @@ export function InvoiceDetailPage() {
               Close
             </Button>
             <Button
-              leftIcon={<MessageCircle className="w-4 h-4" />}
+              variant="outline"
               onClick={() => {
                 const phone = (invoice.customerMobile ?? '').replace(/\D/g, '');
                 const url = `https://wa.me/91${phone}?text=${encodeURIComponent(waMessage)}`;
                 window.open(url, '_blank', 'noopener,noreferrer');
               }}
             >
-              Open WhatsApp
+              Text Only
+            </Button>
+            <Button
+              leftIcon={<MessageCircle className="w-4 h-4" />}
+              onClick={() => void handleShareWhatsAppWithPdf()}
+            >
+              Share with PDF
             </Button>
           </>
         }
