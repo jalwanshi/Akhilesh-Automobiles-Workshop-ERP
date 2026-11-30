@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   CheckCircle2,
+  Copy,
   Download,
   FileMinus,
   MessageCircle,
@@ -14,12 +15,13 @@ import { formatDateIN, formatINR } from '@/utils/format';
 import logoImg from '@/assets/logo.png';
 import type { CreditNote, Invoice } from '@/types/billing';
 import {
+  ensurePublicInvoiceLink,
   finalizeInvoice,
   getInvoiceWithDetails,
   issueCreditNote,
   softDeleteInvoice,
 } from './billingService';
-import { downloadInvoicePdf, getInvoicePdfFile } from './invoicePdf';
+import { downloadInvoicePdf } from './invoicePdf';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Badge, Card } from '@/components/common/Card';
 import { Button } from '@/components/common/Button';
@@ -128,58 +130,38 @@ export function InvoiceDetailPage() {
     }
   };
 
-  const openWhatsAppShare = () => {
-    setWaMessage(
-      `Namaste ${invoice.customerName ?? 'Customer'},\n` +
-        `Here is your invoice summary from ${BUSINESS_INFO.name}:\n` +
-        `Invoice #: ${invoice.invoiceNumber}\n` +
-        `Vehicle: ${invoice.bikeRegNumber ?? '—'}\n` +
-        `Total Amount: ${formatINR(correctedGrandTotal)}\n` +
-        `Paid: ${formatINR(invoice.paidAmountPaise)}\n` +
-        `Balance Due: ${formatINR(correctedOutstanding)}\n` +
-        `Contact: ${BUSINESS_INFO.phone}`,
-    );
-    setWaModalOpen(true);
-  };
+  const [preparingLink, setPreparingLink] = useState(false);
+  const [shareUrl, setShareUrl] = useState('');
 
-  const handleShareWhatsAppWithPdf = async () => {
-    const phone = (invoice.customerMobile ?? '').replace(/\D/g, '');
-    const waUrl = `https://wa.me/91${phone}?text=${encodeURIComponent(waMessage)}`;
-    const isTouchDevice =
-      typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
-
-    if (isTouchDevice) {
-      try {
-        const pdfFile = getInvoicePdfFile(invoice, creditNotes);
-        if (
-          typeof navigator !== 'undefined' &&
-          typeof navigator.canShare === 'function' &&
-          navigator.canShare({ files: [pdfFile] })
-        ) {
-          await navigator.share({
-            title: `Invoice ${invoice.invoiceNumber}`,
-            text: waMessage,
-            files: [pdfFile],
-          });
-          showToast('Shared invoice PDF!', 'success');
-          setWaModalOpen(false);
-          return;
-        }
-      } catch (err: unknown) {
-        if (err instanceof Error && err.name === 'AbortError') {
-          return;
-        }
+  const openWhatsAppShare = async () => {
+    setPreparingLink(true);
+    try {
+      const token = await ensurePublicInvoiceLink(invoice, creditNotes);
+      const url = `${window.location.origin}/bill/${token}`;
+      setShareUrl(url);
+      if (invoice.shareToken !== token) {
+        setInvoice((prev) => (prev ? { ...prev, shareToken: token } : prev));
       }
+      setWaMessage(
+        `Namaste ${invoice.customerName ?? 'Customer'},\n` +
+          `Here is your digital bill from ${BUSINESS_INFO.name}:\n` +
+          `Invoice #: ${invoice.invoiceNumber}\n` +
+          `Vehicle: ${invoice.bikeRegNumber ?? '—'}${invoice.odometerKm != null ? ` (${invoice.odometerKm.toLocaleString('en-IN')} km)` : ''}\n` +
+          `Total Amount: ${formatINR(correctedGrandTotal)}\n` +
+          `Paid: ${formatINR(invoice.paidAmountPaise)}\n` +
+          `Balance Due: ${formatINR(correctedOutstanding)}\n\n` +
+          `View & Download Bill PDF:\n${url}\n\n` +
+          `Contact: ${BUSINESS_INFO.phone}`,
+      );
+      setWaModalOpen(true);
+    } catch (err: unknown) {
+      showToast(
+        err instanceof Error ? err.message : 'Could not generate shareable bill link.',
+        'error',
+      );
+    } finally {
+      setPreparingLink(false);
     }
-
-    // Desktop & direct customer-number flow: download PDF + open customer's WhatsApp chat
-    downloadInvoicePdf(invoice, creditNotes);
-    window.open(waUrl, '_blank', 'noopener,noreferrer');
-    showToast(
-      `PDF (${invoice.invoiceNumber}.pdf) downloaded & WhatsApp chat opened — attach the PDF in chat!`,
-      'success',
-    );
-    setWaModalOpen(false);
   };
 
   return (
@@ -237,8 +219,9 @@ export function InvoiceDetailPage() {
               <Button
                 variant="secondary"
                 size="sm"
+                isLoading={preparingLink}
                 leftIcon={<MessageCircle className="w-4 h-4" />}
-                onClick={openWhatsAppShare}
+                onClick={() => void openWhatsAppShare()}
               >
                 WhatsApp
               </Button>
@@ -526,33 +509,40 @@ export function InvoiceDetailPage() {
         </form>
       </Modal>
 
-      {/* WhatsApp Share Modal (with PDF Attachment) */}
+      {/* WhatsApp Share Modal (with Secure View/Download Bill Link) */}
       <Modal
         isOpen={waModalOpen}
         onClose={() => setWaModalOpen(false)}
-        title="Share Invoice on WhatsApp"
-        description="On mobile, shares the PDF file + message directly. On desktop, downloads the PDF and opens WhatsApp chat."
+        title="Share Bill Link on WhatsApp"
+        description="Customer can open this secure link to view and download their bill PDF without logging in."
         size="md"
         footer={
           <>
             <Button variant="outline" onClick={() => setWaModalOpen(false)}>
               Close
             </Button>
+            {shareUrl && (
+              <Button
+                variant="outline"
+                leftIcon={<Copy className="w-4 h-4" />}
+                onClick={() => {
+                  void navigator.clipboard?.writeText(shareUrl);
+                  showToast('Secure bill link copied!', 'success');
+                }}
+              >
+                Copy Link
+              </Button>
+            )}
             <Button
-              variant="outline"
+              leftIcon={<MessageCircle className="w-4 h-4" />}
               onClick={() => {
                 const phone = (invoice.customerMobile ?? '').replace(/\D/g, '');
                 const url = `https://wa.me/91${phone}?text=${encodeURIComponent(waMessage)}`;
                 window.open(url, '_blank', 'noopener,noreferrer');
+                setWaModalOpen(false);
               }}
             >
-              Text Only
-            </Button>
-            <Button
-              leftIcon={<MessageCircle className="w-4 h-4" />}
-              onClick={() => void handleShareWhatsAppWithPdf()}
-            >
-              Share with PDF
+              Send on WhatsApp
             </Button>
           </>
         }

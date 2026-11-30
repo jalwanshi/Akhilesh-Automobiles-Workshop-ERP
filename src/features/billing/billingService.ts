@@ -84,6 +84,16 @@ export async function softDeleteInvoice(invoice: Invoice): Promise<void> {
     deletedAt: now,
     updatedAt: now,
   });
+  if (invoice.shareToken) {
+    try {
+      await updateDoc(doc(firestoreDb, 'publicInvoices', invoice.shareToken), {
+        revoked: true,
+        updatedAt: now,
+      });
+    } catch {
+      // Non-fatal
+    }
+  }
   if (invoice.jobCardId) {
     try {
       await updateDoc(doc(firestoreDb, 'jobCards', invoice.jobCardId), {
@@ -94,6 +104,104 @@ export async function softDeleteInvoice(invoice: Invoice): Promise<void> {
       // Non-fatal if linked job card was already deleted
     }
   }
+}
+
+function generateShareToken(): string {
+  const partA = crypto.randomUUID().replace(/-/g, '');
+  const partB = crypto.randomUUID().replace(/-/g, '').slice(0, 12);
+  return `${partA}${partB}`;
+}
+
+export interface PublicInvoicePayload {
+  invoice: Invoice;
+  creditNotes: CreditNote[];
+  revoked?: boolean;
+}
+
+/**
+ * Creates or refreshes a secure unguessable public bill snapshot at `publicInvoices/{token}`
+ * so customers can open and download their invoice PDF without logging in.
+ */
+export async function ensurePublicInvoiceLink(
+  invoice: Invoice,
+  creditNotes: CreditNote[],
+): Promise<string> {
+  if (!firestoreDb) throw new Error('Firestore is not configured.');
+  const token = invoice.shareToken || generateShareToken();
+  const now = new Date().toISOString();
+
+  const sanitizedInvoice: Invoice = {
+    id: invoice.id,
+    invoiceNumber: invoice.invoiceNumber,
+    jobCardId: invoice.jobCardId,
+    jobCardNumber: invoice.jobCardNumber ?? '',
+    customerId: invoice.customerId,
+    customerName: invoice.customerName ?? 'Workshop Customer',
+    customerMobile: invoice.customerMobile ?? '',
+    customerAddress: invoice.customerAddress ?? '',
+    bikeId: invoice.bikeId,
+    bikeRegNumber: invoice.bikeRegNumber ?? '',
+    bikeModelLabel: invoice.bikeModelLabel ?? '',
+    bikeColor: invoice.bikeColor ?? '',
+    odometerKm: invoice.odometerKm ?? null,
+    fuelLevel: invoice.fuelLevel ?? '',
+    complaintSummary: invoice.complaintSummary ?? '',
+    existingDamage: invoice.existingDamage ?? '',
+    accessories: invoice.accessories ?? '',
+    deliveredAt: invoice.deliveredAt ?? null,
+    deliveredBy: invoice.deliveredBy ?? null,
+    isGst: invoice.isGst,
+    gstin: invoice.gstin ?? null,
+    gstLegalName: invoice.gstLegalName ?? null,
+    lineItems: invoice.lineItems,
+    subtotalPaise: invoice.subtotalPaise,
+    discountPaise: invoice.discountPaise,
+    taxTotalPaise: invoice.taxTotalPaise,
+    grandTotalPaise: invoice.grandTotalPaise,
+    paidAmountPaise: invoice.paidAmountPaise,
+    outstandingPaise: invoice.outstandingPaise,
+    paymentStatus: invoice.paymentStatus,
+    dueDate: invoice.dueDate ?? null,
+    isFinalized: invoice.isFinalized,
+    finalizedAt: invoice.finalizedAt ?? null,
+    termsAndConditions: invoice.termsAndConditions ?? '',
+    thankYouMessage: invoice.thankYouMessage ?? '',
+    shareToken: token,
+    createdAt: invoice.createdAt,
+    updatedAt: now,
+  };
+
+  await setDoc(
+    doc(firestoreDb, 'publicInvoices', token),
+    {
+      token,
+      invoice: sanitizedInvoice,
+      creditNotes,
+      revoked: false,
+      updatedAt: now,
+    },
+    { merge: true },
+  );
+
+  if (invoice.shareToken !== token) {
+    await updateDoc(doc(firestoreDb, 'invoices', invoice.id), {
+      shareToken: token,
+      updatedAt: now,
+    });
+  }
+
+  return token;
+}
+
+export async function getPublicInvoiceByToken(
+  token: string,
+): Promise<PublicInvoicePayload | null> {
+  if (!firestoreDb || !token.trim()) return null;
+  const snap = await getDoc(doc(firestoreDb, 'publicInvoices', token.trim()));
+  if (!snap.exists()) return null;
+  const data = snap.data() as PublicInvoicePayload;
+  if (data.revoked || data.invoice?.isDeleted) return null;
+  return data;
 }
 
 export async function getInvoiceWithDetails(invoiceId: string): Promise<{

@@ -11,6 +11,7 @@ import { JobCardWizardPage } from '@/features/jobCards/JobCardWizardPage';
 import { JobCardDetailPage } from '@/features/jobCards/JobCardDetailPage';
 import { BillingPage } from '@/features/billing/BillingPage';
 import { InvoiceDetailPage } from '@/features/billing/InvoiceDetailPage';
+import { PublicBillPage } from '@/features/billing/PublicBillPage';
 import { InventoryPage } from '@/features/inventory/InventoryPage';
 import { SuppliersPage } from '@/features/suppliers/SuppliersPage';
 import { SupplierDetailPage } from '@/features/suppliers/SupplierDetailPage';
@@ -27,6 +28,7 @@ export function AppRoutes() {
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/bill/:token" element={<PublicBillPage />} />
 
       <Route element={<ProtectedRoute />}>
         <Route

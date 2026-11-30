@@ -46,6 +46,7 @@ export interface Invoice {
   finalizedAt: string | null;
   termsAndConditions?: string;
   thankYouMessage?: string;
+  shareToken?: string | null;
   isDeleted?: boolean;
   deletedAt?: string | null;
   createdAt: string;

@@ -108,6 +108,13 @@ service cloud.firestore {
       allow read, create: if isAuthenticatedOwner();
       allow update, delete: if false;
     }
+
+    // Secure token-gated public bill links (only single-doc get by exact random token; listing disabled)
+    match /publicInvoices/{token} {
+      allow get: if true;
+      allow list: if false;
+      allow create, update, delete: if isAuthenticatedOwner();
+    }
   }
 }
 
